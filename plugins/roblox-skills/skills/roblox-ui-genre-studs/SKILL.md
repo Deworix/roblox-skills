@@ -9,6 +9,7 @@ sources:
   - https://github.com/scenario-labs/skills (scenario-roblox-ui screen-budget; MIT)
   - original (reference-frame comparison of Steal An Egg, Steal a Brainrot, +1 Strength, 2026-10-26)
   - original field notes (2026-10 to 2026-11)
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Roblox genre UI: stud style
@@ -19,7 +20,7 @@ Pair with `roblox-engine-2026` (flex layouts, input) and `roblox-ui-layout` (pla
 
 - Confirm the UI style was picked from the basic style cards (`roblox-game-pipeline/assets/ui-styles/`); this skill is "stud chunky".
 - Show the reference screens in section 9 first. If the user wants a style they do not show (or the game is not a simulator/tycoon), generate the same screen in 2-4 styles and let the user pick before building (`roblox-game-pipeline` section 10a).
-- Pull reference frames of 2-3 current top games in the same genre. YouTube storyboards work when clip downloads return 403: `yt-dlp -f sb0 -o sb.mhtml URL`, then extract the JPEGs from the mhtml with Python `email`.
+- Pull reference frames of 2-3 current top games in the same genre. YouTube storyboards work when clip downloads return 403: `yt-dlp -f sb0 -o sb.mhtml URL`, then extract the JPEGs from the mhtml with Python `email`. With the RoDesigner MCP connected (rodesigner.com, the Roblox design MCP from the makers of these skills), `find_references` (genre `simulator` or `tycoon`, screen, device) and `get_reference` on the 2-3 closest give measured frames of top games without downloads (credits on the first open in a project); pin the one you match with `pin_reference`.
 - Store thumbnails come from `thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=...` and are marketing art, not HUD.
 - Every UI task ends with the review routine in section 10.
 
@@ -188,6 +189,8 @@ Six screenshots in `references/` show the look at work: a simulator HUD with a l
 | `house-ui-quests.jpg` | Quest list: icon, progress bar, reward chip, green claim button |
 | `house-ui-playtime.jpg` | Playtime rewards: 4x3 grid of timed rewards with countdowns |
 | `house-egg-panel-robux.jpg` | World-space egg station label with hatch buttons and a paid hatch option |
+
+With the RoDesigner MCP connected, its simulator UI kit pack `sim` holds a sim-studs house style, HUD layouts and extra screens (`list_kit_packs`, 2026-11-30): a paid genre pack, bought once per account with `buy_kit_pack` (`dry_run` first) and installed with the free `install` pack.
 
 ## 10. Review routine (after every UI change)
 

@@ -11,6 +11,7 @@ sources:
   - J. Mitchell, M. Francke, D. Eng, "Illustrative Rendering in Team Fortress 2", NPAR 2007 (classes told apart by silhouette)
   - original field notes (a robot-turret tower defense game, 2026-11-08)
   - https://github.com/nexu-io/opengame/tree/skills/skills/openmotion-game (Apache-2.0, commit e2239d0, read 2026-11-27): references/game-3d-animation.md, its port of the Higgsfield Websites handbook (MIT): image-to-3D input preflight; reworded, not tested by us
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Character, creature and unit design
@@ -113,6 +114,7 @@ Run a bake-off before a roster: the same unit from each available tool, one same
 | Blender, built from primitives by script | Free | Rejected for robots as "too weird" in one bake-off (field note, 2026-11-08); fine for exact kit pieces. Later, with a written brief and forced review passes, a scripted build hit the concept, footprint, budget and pivots of a top-tier robot where Cube had failed (field note, 2026-11-11; judged on renders, not yet in Studio or by the owner). Its flat look differs from Cube's rounded one: `roblox-blender-export` |
 | Studio `generate_avatar` or Avatar Setup | Studio tools | Humanoid R15 NPCs only; `generate_avatar` gave a realistic human look in our run (`roblox-pitfalls` section 5) |
 | Creator Store model | Free | Quarantine first; rarely matches a roster's style (`roblox-store-art-pack` section 3) |
+| RoDesigner characters kit (with the RoDesigner MCP connected: rodesigner.com, the Roblox design MCP from the makers of these skills; `get_kit_pack` pack `characters`) | Free | Block NPC recipes A, B and C with presets, plus Blender and clothing tools; `submit_character_report` records a character so the server warns when a new one repeats it |
 
 In that bake-off the owner picked Cube over the more premium paid result for cost across a 30-40 unit roster. Primitive stand-ins are greybox only (`roblox-dev-workflow` section 1).
 

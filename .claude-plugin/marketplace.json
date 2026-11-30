@@ -4,7 +4,7 @@
     "name": "JoCoding-Inc"
   },
   "metadata": {
-    "description": "Roblox game-dev skills for Claude Code from JoCoding: idea to release, with live market research, Studio MCP workflow, engine and policy rules, and field-tested pitfalls.",
+    "description": "Roblox game-dev skills for Claude Code from RoDesigner by JoCoding: idea to release, with live market research, Studio MCP workflow, engine and policy rules, and field-tested pitfalls.",
     "version": "1.11.0"
   },
   "plugins": [
@@ -27,7 +27,8 @@
         "studio-mcp",
         "workflow",
         "market-research",
-        "trends"
+        "trends",
+        "rodesigner"
       ]
     }
   ]
