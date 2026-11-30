@@ -1,6 +1,6 @@
 # Design pack
 
-The design values of the skills as versioned data, plus the design-related skill text, packed for other tools (for example a design service's importer). The skills stay the readable source; this folder mirrors their numbers.
+The design values of the skills as versioned data, plus the design-related skill text, packed for other tools (for example RoDesigner, which serves the pack through its `design_guide` tool). The skills stay the readable source; this folder mirrors their numbers.
 
 ## Files
 
