@@ -8245,7 +8245,8 @@
             "texture_stages",
             "beams_particles_form",
             "small_units",
-            "no_flat_mass"
+            "no_flat_mass",
+            "solid_is_geometry"
           ],
           "properties": {
             "vfx_source": {
@@ -8333,6 +8334,20 @@
               ]
             },
             "no_flat_mass": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/leaf"
+                },
+                {
+                  "properties": {
+                    "v": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "solid_is_geometry": {
               "allOf": [
                 {
                   "$ref": "#/$defs/leaf"
