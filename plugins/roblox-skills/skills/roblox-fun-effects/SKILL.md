@@ -26,6 +26,7 @@ An effect that only works is decoration. Spend effect budget where it rewards so
 ```
 Effect / trigger : <name> / <one game event>
 Rewards          : <the action, luck, effort or milestone it celebrates>
+Feeling          : <one from roblox-design-and-launch section 1c>
 Escalates by     : <tier, combo or repeat count> -> <what grows: size, color, count, sound, time>
 Seen by          : self | nearby | whole server | other servers | clip
 Payoff           : <what the player gets beyond pixels: index entry, title, multiplier, display slot, clip>
