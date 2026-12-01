@@ -95,7 +95,7 @@ Example (M, 2026-11-03): "steal" had 39 of 40 results with the word in the title
 
 1. **Frame.** Read the latest shareholder letter, the GameAnalytics medians and the genre baselines (section 6). Note DAU, discovery direction and season.
 2. **Charts.** `charts --top 25`, then the trending-in-genre sorts that fit the idea, for computer and high_end_phone. Note rank, CCU, age and flags.
-3. **Shortlist.** Pick 3-5 games closest to the idea. Run `game` on each for passes, max players, update recency and the badge funnel.
+3. **Shortlist.** Pick 3-5 games closest to the idea. Run `game` on each for passes, max players, update recency and the badge funnel. Optionally, log the feeling moments of the closest hit's first session from a video (`roblox-design-and-launch` section 1c, audit).
 4. **Decay.** Run `history` on the shortlist. Note peak (7-day average of daily peaks), now/peak and half-life.
 5. **Keywords.** Section 4 for 2-3 candidate themes or names. Add RoTerminal `trends?word=<theme>` for how many new games used the word in the last 30 days against the 30 before (clone pressure), one call per theme.
 6. **Verdict.** Write `docs/research.md`: date, table of findings with grades, then 3 findings for the user, each with "pattern -> your plan -> suggested change". End with go, change or stop, and what evidence would flip it.

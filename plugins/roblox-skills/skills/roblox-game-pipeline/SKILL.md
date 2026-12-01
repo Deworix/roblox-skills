@@ -111,7 +111,7 @@ Ask these as **decision cards**: one line, a default, one more question only if 
 
 | Group | Cards (default in brackets) |
 |---|---|
-| Moments | Cinematic at all? [none until the loop is fun; if yes, `roblox-cinematics` section 1] ; first-join intro [short, skippable] ; boss or unlock moment [4-6 s, skippable] ; ending [none yet] ; one clip-worthy moment [name the 5-second moment a player would record and share: a huge reveal, a steal, a jump scare] |
+| Moments | Main feeling [1-2 from `roblox-design-and-launch` section 1c; obby or combat "I did it", simulator or tycoon "Look at mine" and "I did it", horror "Phew", roleplay or social "Better with you"] ; Cinematic at all? [none until the loop is fun; if yes, `roblox-cinematics` section 1] ; first-join intro [short, skippable] ; boss or unlock moment [4-6 s, skippable] ; ending [none yet] ; one clip-worthy moment [name the 5-second moment a player would record and share: a huge reveal, a steal, a jump scare] |
 | Feel | Camera [third person, shoulder only if shooter] ; hit feedback and screen shake [on, with a setting] ; haptics on phone [off] ; music [one looping track + SFX set] ; SFX style [matches lane] ; signature reveal or celebration [one, tiered by rarity or effort, skippable; `roblox-fun-effects`] ; status other players see [aura, trail or title with a free path, if the game has rarity] |
 | Onboarding | Tutorial [learn by doing in the first 2 minutes] ; loading screen [custom, themed, skippable] ; first reward time [under 30 s for a simulator, under 2 min otherwise] ; first screen assets [only what the first screen shows load before play; the rest loads in the background or on demand, `roblox-store-art-pack` section 7] |
 | Brand | Game name and logo [after core loop is fun] ; icon and thumbnails [late, `roblox-store-art-pack`] ; trailer [no] |
@@ -260,6 +260,7 @@ The agent checks what a machine can measure: errors, console, layout, screenshot
 | Audio mix and music | Loudness and annoyance on real speakers over 5+ minutes | Anything too loud or tiring? |
 | Phone controls | Thumb reach and button size on a real phone, not the emulator | Anything hard to tap or under your thumb? |
 | Social and multiplayer fun | Needs real people together | More fun with a friend? |
+| Main feeling (brief, `roblox-design-and-launch` section 1c) | Whether a feeling lands is felt, not logged | Did you feel it? At which moment? |
 | Before release (stage 8) | Overall | Would you play again tomorrow? |
 
 Do not ask the user to find what a test can find (errors, overlaps, saves, purchase failure paths, a blocked entrance, a feature the player cannot reach).

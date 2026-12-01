@@ -1,6 +1,6 @@
 ---
 name: roblox-design-and-launch
-description: "Use for Roblox game design and release decisions: core loops, risk and reward, difficulty and retries, rewards and quests, unit balance, prototyping, onboarding and UX, economy balance, monetization (passes, developer products, subscriptions, ads, Creator Rewards, DevEx), content maturity and age rules, generative-AI rules, icon/thumbnail/description, analytics and experiments, localization. Also when planning or reviewing a game idea against how Roblox players behave (solo-playable, session length, friends, devices, max players), before adding any purchase or chat/AI feature, before the first public publish, when choosing the target audience or maturity label, when a game needs a retention or funnel review, when players quit at one spot or units and weapons feel the same, when adding analytics events (AnalyticsService economy, funnel, journey or custom events), when Home recommendation impressions spike, drop or stay at zero after a release, or when asked what Roblox pays creators."
+description: "Use for Roblox game design and release decisions: core loops, risk and reward, difficulty and retries, rewards and quests, feelings to aim for, unit balance, prototyping, onboarding and UX, economy balance, monetization (passes, developer products, subscriptions, ads, Creator Rewards, DevEx), content maturity and age rules, generative-AI rules, icon/thumbnail/description, analytics and experiments, localization. Also when planning or reviewing a game idea against how Roblox players behave (solo-playable, session length, friends, devices, max players), before adding any purchase or chat/AI feature, before the first public publish, when choosing the target audience or maturity label, when a game needs a retention or funnel review, when players quit at one spot or units and weapons feel the same, when adding analytics events (AnalyticsService economy, funnel, journey or custom events), when Home recommendation impressions spike, drop or stay at zero after a release, or when asked what Roblox pays creators."
 last_reviewed: 2026-11-26
 sources:
   - https://create.roblox.com/docs/production/roblox-user-base
@@ -51,6 +51,8 @@ sources:
   - https://github.com/kociden/sakurai-skill (unofficial AI summary of the Japanese captions of Masahiro Sakurai's YouTube series Masahiro Sakurai on Creating Games, 2022-2025; no licence, rules re-authored, not checked against the videos; read 2026-11-25)
   - original field notes (2026-10 to 2026-11)
   - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
+  - Lazzaro, "Why We Play Games: Four Keys to More Emotion Without Story" (XEODesign, 2004), https://killscreen.com/content/files/xeodesign_whyweplaygames.pdf; Hunicke, LeBlanc and Zubek, "MDA: A Formal Approach to Game Design and Game Research" (2004), https://users.cs.northwestern.edu/~hunicke/MDA.pdf; PLEX playful experiences framework, 22 categories (Lucero et al. 2014), https://users.aalto.fi/~luceroa1/research/plex/ (feeling words in section 1c, read 2026-12-01)
+  - https://arxiv.org/abs/2502.04379 ("Can Large Language Models Capture Video Game Engagement?", 2025) and https://arxiv.org/abs/2603.18480 ("Do Vision-Language Models Understand Human Engagement in Games?", 2026) (section 1c audit, read 2026-12-01)
 ---
 
 # Design, policy and launch
@@ -122,6 +124,35 @@ Checks for the planning interview and for reviews of a running game. They are ad
 - **Rewards planned with the skeleton.** List what the player earns (numbers, unlocks, looks) right after the core loop, before content. Every number earned needs a sink the player chooses. Keep the next goal on screen ("120 XP to level 5", the next item the wallet nearly reaches). In PvP, reward with unlocks and looks, not stats. Praise good play on the spot (a cheer, a short burst) and give the loser something to enjoy too (`roblox-match-flow` section 2, Results).
 - **Errands (quests, missions, dailies).** A good errand pays in line with the trip, gives small joys at short gaps on the way, lets the player pick a route (long and safe, or short and risky), ends at the goal (send the player back at once; the walk home is not fun) and gives a reason to care (a question, a rumour). Build on the feature packages (section 1, quests).
 - **Shortcuts players find.** A trick that takes skill or luck (a hard route, a rare enemy worth a lot) is part of the fun: cap it in the economy sim instead of patching it out. Idle and repeat-one-action shortcuts still earn less than the intended path (section 1, economy sim rules).
+
+## 1c. Feelings to aim for and audit (judgment)
+
+Name 1-2 main feelings in the brief before the core loop is built, and one feeling per moment on its Fun card (`roblox-fun-effects` section 1). The agent builds toward them; only a user playtest says whether they land (`roblox-game-pipeline` section 7a). The feeling words come from player studies (Lazzaro 2004, MDA 2004, PLEX; frontmatter); the Roblox patterns are judgment. Co-play days are one of Roblox's recommendation signals (section 5b), so "together" moments also count for discovery.
+
+| Feeling (player words) | What makes it on Roblox | In the pack | Playtest ask |
+|---|---|---|---|
+| "I did it" (triumph) | A wall beaten by skill, a fast retry, the next stage showing the new power | 1b Retry fast, Difficulty; section 1 boss wall | Proud of a clear? Where did you give up? |
+| "What is over there?" (curiosity) | A locked door in sight, silhouettes in an index, a rumour, a hidden room | 1b Errands | Did you go looking for something? |
+| "Look at mine" (pride) | Auras, titles, display slots, a leaderboard, a clip moment | `roblox-fun-effects` sections 5-6 | Did you want to show someone? |
+| "Better with you" (together) | A friend bonus, a co-op boss, a shared plot, an invite prompt | 1a solo-viable checklist, item 4 | More fun with a friend? |
+| "Phew" (tension, then relief) | A timer, a chase, a price just out of reach, a scare | 1b Stress, then release | Where was your heart racing? |
+| "Mine to care for" (attachment) | A pet or plot that grows, takes a name and waits for the player | none yet | Did you come back to check on it? |
+| "Ha!" (humor, mischief) | Steals, ragdolls, silly emotes, harmless pranks | none yet | Did anything make you laugh? |
+| "No rush" (calm) | Idle income, decorating, collecting at the player's own pace | none yet | Did time fly? |
+
+Feelings are aimed at play, never at a purchase: no fear of missing out on a paid offer, no guilt, no fake scarcity (`roblox-fun-effects` section 10). Frustration belongs to triumph only while a way out exists (1b, No dead ends).
+
+**Audit a running game** (yours, or a competitor's first session from a video; `roblox-market-research` section 5):
+
+1. Run the first 10 minutes as a new player (fresh save, phone preset), or watch a recording of them. Log every moment that changes the player's state, with its minute mark: a reward, a reveal, a fail, a new area, another player's action.
+2. Label each moment with one feeling from the table, or "none". Note who sees it (self, nearby, server) and through which channels (sight, sound, number).
+3. Read the log for gaps:
+   - the minute the main feeling first appears (the median session per game is 9.8 min, section 1a, so a late one is missed by many players);
+   - the longest stretch with no moment, first inside the first 2 minutes;
+   - "pride" or "together" moments no one else can see;
+   - frustration with no way out, and any feeling aimed at a purchase.
+4. In a live game, lay the funnel's biggest drop-off (section 3a) over the log: a drop inside a stretch with no moment is the first fix.
+5. The labels are the agent's reading, not a measurement: in a 2025 study, models labelling engagement in gameplay video beat a simple baseline only marginally, and in a 2026 study theory in the prompt alone made them worse while labelled examples helped (frontmatter). Confirm the main feeling and the worst gap in a user playtest before rebuilding anything.
 
 ## 2. Monetization options (Robux)
 
