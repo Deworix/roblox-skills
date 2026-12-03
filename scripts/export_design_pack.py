@@ -29,7 +29,7 @@ DESIGN = ROOT / "design"
 MOCK = SKILLS / "roblox-game-pipeline" / "scripts" / "ui_style_mock.luau"
 UI_STYLES = SKILLS / "roblox-game-pipeline" / "assets" / "ui-styles"
 SCHEMA_VERSION = "1.3.0"
-REPO = "https://github.com/JoCoding-Inc/roblox-skills"
+REPO = "https://github.com/RoDesignerAI/roblox-skills"
 SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$")
 
 PROVENANCE = {
