@@ -39,7 +39,7 @@ Skills only load their full text when a task needs them, so keeping every skill 
 In Claude Code:
 
 ```
-/plugin marketplace add JoCoding-Inc/roblox-skills
+/plugin marketplace add RoDesignerAI/roblox-skills
 /plugin install roblox-skills@roblox-skills
 ```
 
@@ -56,7 +56,7 @@ Skills load on their own when the task matches their description. To update, run
 In Codex, copy the skill folders into `~/.agents/skills/` (all projects) or a project's `.agents/skills/`, then restart Codex:
 
 ```bash
-git clone https://github.com/JoCoding-Inc/roblox-skills
+git clone https://github.com/RoDesignerAI/roblox-skills
 mkdir -p ~/.agents/skills
 cp -R roblox-skills/plugins/roblox-skills/skills/* ~/.agents/skills/
 ```

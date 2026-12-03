@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JoCoding-Inc/roblox-skills/design/schema/zones.schema.json",
+  "$id": "https://github.com/RoDesignerAI/roblox-skills/design/schema/zones.schema.json",
   "title": "Layout standard: reserved zones, zone map, insets, scale, floors, HUD zones, UI budgets",
   "description": "Derived from the zones data by scripts/export_design_pack.py --write-schemas: every key present today is required and typed. Unknown keys are allowed everywhere (minor versions add keys); readers ignore them.",
   "type": "object",

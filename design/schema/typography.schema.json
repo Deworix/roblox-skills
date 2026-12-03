@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JoCoding-Inc/roblox-skills/design/schema/typography.schema.json",
+  "$id": "https://github.com/RoDesignerAI/roblox-skills/design/schema/typography.schema.json",
   "title": "Fonts: what exists, display and body pairs per genre, Creator Store font ids, readability",
   "description": "Derived from the typography data by scripts/export_design_pack.py --write-schemas: every key present today is required and typed. Unknown keys are allowed everywhere (minor versions add keys); readers ignore them.",
   "type": "object",
