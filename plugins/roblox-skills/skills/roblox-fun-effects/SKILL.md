@@ -1,7 +1,7 @@
 ---
 name: roblox-fun-effects
 description: "Use when adding or reviewing any animation, particle effect, aura, trail, title, roll or egg-hatch reveal, rarity look, mutation or variant, level-up or rebirth celebration, emote, finisher or kill effect, or rare-drop announcement in a Roblox game. Decides what the effect rewards, who sees it, how it escalates and how it pays off in a clip, so it adds fun instead of only working. Also when an effect 'works but feels like nothing', a roll or reveal is boring or too long, when planning rarity tiers, cosmetics or auras, when players should be able to show off, when asked for 'more juice' or 'make it satisfying', or in roblox-game-pipeline stage 4 (Feel cards). Pair with roblox-feel-audio-vfx (how to build it and phone budgets), roblox-cinematics (long scenes), roblox-design-and-launch section 2 (paid random odds)."
-last_reviewed: 2026-11-15
+last_reviewed: 2026-11-25
 sources:
   - https://create.roblox.com/docs/en-us/production/game-design/design-for-roblox.md (fun first; players want their avatars seen)
   - https://create.roblox.com/docs/en-us/production/game-design/ui-ux-design.md (feedback)
@@ -12,7 +12,9 @@ sources:
   - community patterns read 2026-11-03 (RNG aura games, mutation games, DevForum feedback threads t/2880624 and t/3424276)
   - talks Juice it or lose it (Jonasson and Purho) and The art of screenshake (Nijman); Sakurai hitstop column (fan translation)
   - https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
+  - original Studio test 2026-11-25 (a hit effect frozen, held, slowed or left playing through a 0.14 s hit stop, side by side)
   - original (tiers, timings and budgets are judgment, not measured)
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Fun effects: reasons, tiers, reveals, showing off
@@ -24,6 +26,7 @@ An effect that only works is decoration. Spend effect budget where it rewards so
 ```
 Effect / trigger : <name> / <one game event>
 Rewards          : <the action, luck, effort or milestone it celebrates>
+Feeling          : <one from roblox-design-and-launch section 1c>
 Escalates by     : <tier, combo or repeat count> -> <what grows: size, color, count, sound, time>
 Seen by          : self | nearby | whole server | other servers | clip
 Payoff           : <what the player gets beyond pixels: index entry, title, multiplier, display slot, clip>
@@ -73,7 +76,7 @@ No "Rewards" or no "Payoff" line: cut it or shrink it to a tick. Effects on ever
 | 5 Settle | 0.3-0.5 s | stats count up, index fills, equip offered only if better |
 | 6 Share | tier 5+ | clip and share buttons, server toast (section 6); never blocks the next roll |
 
-- Timing in top games, read from tagged clips (RoDesigner motion library, 2026-11-12; clips at 4 to 15 fps, so 0.07-0.25 s of error): egg hatch build-up before the flash median 0.77 s, range 0.37-1.3 (5 clips, 2 games); full-screen flash 0.15-0.25 s (4 clips, 2 games), white in 6 of the 7 hatch and roll clips that flash; hold on the result median 1.1 s, range 0.5-1.4 (5 clips, 2 games); a whole ordinary hatch 2.5-4.3 s until the HUD is back (3 clips, 1 game); a top-rarity title held 3 to 4.5 s (2 clips, 1 game). The HUD is hidden during the hatch in both phone clips that show it. Shake, hit stop, flash opacity and sound are not recorded in the tags.
+- Timing in top games, read from tagged clips (RoDesigner motion library, 2026-11-12; clips at 4 to 15 fps, so 0.07-0.25 s of error): egg hatch build-up before the flash median 0.77 s, range 0.37-1.3 (5 clips, 2 games); full-screen flash 0.15-0.25 s (4 clips, 2 games), white in 6 of the 7 hatch and roll clips that flash; hold on the result median 1.1 s, range 0.5-1.4 (5 clips, 2 games); a whole ordinary hatch 2.5-4.3 s until the HUD is back (3 clips, 1 game); a top-rarity title held 3 to 4.5 s (2 clips, 1 game). The HUD is hidden during the hatch in both phone clips that show it. Shake, hit stop, flash opacity and sound are not recorded in the tags. With the RoDesigner MCP connected (rodesigner.com, the Roblox design MCP from the makers of these skills), `find_motion_references` (kind `egg_hatch`, `gacha_summon`, `reward_popup` or `level_up`) and `get_motion_reference` return such clips with their beats and timing (free); copy one clip's timing, order and easing with your own art.
 - A worked build of the beats (test place of `roblox-feel-audio-vfx` section 3b; judgment, accepted by the owner in Studio, 2026-11-12): the container wobbles harder and drifts, ticks speed up and rise in pitch, thin rings close inward, the stage zooms from 1 to 1.16, and the tier colour leaks only in the last third; the top two tiers darken the screen and hold 0.45 s with a blur; the burst is a flash, two rings, a spray, rays and a card that pops with a shine; from the third tier a title stamps in, and the top tier's title runs a colour gradient. After the UI closes the world reacts where other players can see it: a ground ring from the second tier, a light pillar and an aura (3 s plus 1 s per tier rank) from the third, a toast for the top two tiers, fireworks for the top one. A spinning reel of tier names during the build is a tease by nature: free rolls only (section 10).
 - The server rolls and saves before beat 0; leaving mid-reveal never loses the item. The client plays the presentation from the result id, driven by the tier table, not one script per tier. The server refuses the next roll until the minimum reveal time has passed, or a script skips the reveal and farms (`roblox-engine-2026` section 4, item 13).
 - When the client must not learn the result early (a timed or shared reveal), the server rolls and saves at the open, sends a `revealAt` time on `workspace:GetServerTimeNow()`, refuses the next action until then, and sends the result at that time. The client schedules the roulette against `GetServerTimeNow()` and lands when the result event arrives; teasers in the wait never fake a near miss (section 10) (field note, 2026-11-11).
@@ -98,6 +101,7 @@ No "Rewards" or no "Payoff" line: cut it or shrink it to a tick. Effects on ever
 
 - Status is cosmetic and has a free path. It never hides hitboxes, enemies or other players' UI.
 - Add a "reduce other players' effects" setting. Test 20 players with the top aura on the low-end phone profile.
+- An always-on glow must not beat. A held blade whose edge lines flashed every 0.45-1.5 s read as a heartbeat to one game's owner. What passed (field note, 2026-11-18; Studio, eight frames in a row at play speed held the same brightness): small points born along the edges at an uneven rate (14-44 a second by upgrade step, 40 percent of that on other players' items), each gone in 0.16-0.36 s, plus a star glint at random 0.8-3.2 times a second; edge lines dark at rest and lit only for a swing; an upward shine every 1.1-2.2 s with each wait randomised to 0.4-1.6 x. With the RoDesigner MCP connected, its free kit pack `fx` has an engine that draws an always-on aura on a held item from a theme table, with worked themes (`roblox-feel-audio-vfx` section 3l).
 
 ## 6. Announcements and clips
 
@@ -118,12 +122,12 @@ No "Rewards" or no "Payoff" line: cut it or shrink it to a tick. Effects on ever
 
 ## 8. Combat flair
 
-- **Hit stop** is presentation on the client: freeze the attacker's and victim's animations (`AnimationTrack:AdjustSpeed(0)`, then restore) and the hit effect (`TimeScale` 0), not the world. Stronger hit, longer stop, with a cap: light 0.04-0.07 s, heavy 0.08-0.14 s, kill 0.15-0.25 s, never over 0.3 s. Use little in fast group fights.
+- **Hit stop** is presentation on the client: freeze the attacker's and victim's animations (`AnimationTrack:AdjustSpeed(0)`, then restore), not the world and not the hit effect: left playing, its burst fills the stop, while a frozen effect showed only its first flash frame during the stop and burst after the release (side-by-side test, 2026-11-25, `roblox-feel-audio-vfx` section 3b). Stronger hit, longer stop, with a cap: light 0.04-0.07 s, heavy 0.08-0.14 s, kill 0.15-0.25 s, never over 0.3 s. Use little in fast group fights. A freeze that grows with the damage and a victim that shakes during it: `roblox-feel-audio-vfx` section 3b (`scripts/hit_stop.luau`).
 - Pair it with a 0.1 s flash, a 1-2 degree camera kick, a number pop and slight pitch variation; raise pitch and size on combos.
 - Layer by importance: a hit, a crit, a kill and a boss kill each add channels, not just size. The per-moment table is in `roblox-feel-audio-vfx` section 3b. Frequent kills use the heavy range above (0.08 s in the test place) and keep the kill range for bosses.
 - Budget hit feedback per target per second, not per hit. A white `Highlight` flash tuned for towers with short range (0.09 s, at most every 0.12 s, fill 0.15) left enemies white most of the time once every tower could hit them along the whole path; a soft blink at most 3 times per second per enemy fixed it (field note, 2026-11-11).
 - **Finisher or kill effect:** plays only after the server confirms the kill, 2.5 s or less, the killer keeps control (or loses it for 0.5 s at most), cosmetic only. Sell it directly (a pass or bundle) or by crate with odds. Damage and timing rules stay in `roblox-combat-tools`.
-- A skill or attack effect looks rich through density, not size or length: many short-lived layers stacked in a small volume, a different picture on every frame. Method, rules and density targets: `roblox-feel-audio-vfx` section 3c.
+- A skill or attack effect looks rich through density, not size or length: many short-lived layers stacked in a small volume, a different picture on every frame. Method, rules and density targets: `roblox-feel-audio-vfx` section 3c. Worked layer recipes with served scripts (fire slash, hit impact, level-up aura): `roblox-feel-audio-vfx` section 3d.
 - Taunt emotes after a kill: optional and mutable.
 
 ## 9. Celebrations (level-up, rebirth, unlock)

@@ -1,6 +1,6 @@
 # roblox-skills
 
-Agent skills for building Roblox games with an AI agent, from JoCoding: made and tested in Claude Code, and loadable in Codex. They cover the whole path from planning interview to release, with what we learned shipping test games.
+Agent skills for building Roblox games with an AI agent, from [RoDesigner](https://rodesigner.com) by JoCoding: made and tested in Claude Code, and loadable in Codex. They cover the whole path from planning interview to release, with what we learned shipping test games.
 
 | Skill | Use it for |
 |---|---|
@@ -39,7 +39,7 @@ Skills only load their full text when a task needs them, so keeping every skill 
 In Claude Code:
 
 ```
-/plugin marketplace add JoCoding-Inc/roblox-skills
+/plugin marketplace add RoDesignerAI/roblox-skills
 /plugin install roblox-skills@roblox-skills
 ```
 
@@ -56,7 +56,7 @@ Skills load on their own when the task matches their description. To update, run
 In Codex, copy the skill folders into `~/.agents/skills/` (all projects) or a project's `.agents/skills/`, then restart Codex:
 
 ```bash
-git clone https://github.com/JoCoding-Inc/roblox-skills
+git clone https://github.com/RoDesignerAI/roblox-skills
 mkdir -p ~/.agents/skills
 cp -R roblox-skills/plugins/roblox-skills/skills/* ~/.agents/skills/
 ```
@@ -73,10 +73,10 @@ Codex picks a skill from its `description`; to be sure, name it: `$roblox-game-p
 
 ## Works best with
 
-- Roblox Studio MCP: use the [official Roblox Studio plugin](https://github.com/Roblox/roblox-studio-agent-plugin) or turn on Studio's MCP server in **Assistant → … → Settings → MCP Servers** and choose your client under **Quick connect**. For manual setup, see the [macOS and Windows commands](plugins/roblox-skills/skills/roblox-studio-ai-tools/SKILL.md) or [Roblox's connection instructions](https://github.com/Roblox/roblox-studio-agent-plugin/blob/main/skills/roblox-get-started/references/connect.md). Check `claude mcp list` or `codex mcp list` first to avoid a duplicate registration. Open Cloud calls through Studio (`open_cloud_invoke`) need per-game **MCP Permissions**. The old Rust server is archived.
+- Roblox Studio MCP: easiest is the official plugin (`/plugin`, search **Roblox Studio**, then ask "Get me set up with Roblox Studio"). Manual: Studio Assistant > ... > Settings > MCP Servers > Enable Studio as MCP server, then Quick connect > Claude Code, or register it by hand. macOS: `claude mcp add Roblox_Studio -s user -- /Applications/RobloxStudio.app/Contents/MacOS/StudioMCP`; Windows: `claude mcp add Roblox_Studio -s user -- cmd.exe /c "%LOCALAPPDATA%\Roblox\mcp.bat"`. Check with `claude mcp list` (Connected). Codex: Quick connect lists Codex CLI too, or `codex mcp add Roblox_Studio -- /Applications/RobloxStudio.app/Contents/MacOS/StudioMCP` (macOS) or, in Windows PowerShell, `codex mcp add Roblox_Studio '--' cmd.exe /c 'cd /d %LOCALAPPDATA%\Roblox && .\mcp.bat'` (keep the quotes around `'--'`), then check with `codex mcp list`. Open Cloud calls through it (`open_cloud_invoke`, no API key) need MCP Permissions per game: Studio Assistant > ... > Settings > MCP Permissions. The old Rust server is archived
 - Rojo, Lune, selene, StyLua, luau-lsp, Wally; install them with Rokit
 - Blender MCP (`claude mcp add blender uvx mcp-for-blender`; Codex: `codex mcp add blender -- uvx mcp-for-blender`) for custom meshes and rigs. In Blender, turn the add-on on first: Edit > Preferences > Add-ons > MCP for Blender (tick it), then press Connect to MCP server in the viewport `N` panel. Read the safety notes in `roblox-blender-export` section 9
-- Optional: [gwanggo](https://gwanggo.ai) Game Studio MCP (paid credits; every step has a free route): a game project with a locked art style, concept images and a concept trailer, props and pets as textured GLB, icons, textures, logo and loading art; plus the web Thumbnail & Icon Kit. Every credit spend is quoted (`dry_run`) and asked first. Setup: https://gwanggo.ai/game/connect and https://gwanggo.ai/dashboard/mcp (Claude Code: `claude mcp add --transport http --scope user --callback-port 3118 gwanggo https://gwanggo.ai/api/v1/mcp`, then approve the sign-in page; Codex: `codex mcp add gwanggo --url https://gwanggo.ai/api/v1/mcp`, then `codex mcp login gwanggo`). Without it the agent uses written storyboards, Studio screenshots, Roblox Cube and Blender
+- Optional: [RoDesigner](https://rodesigner.com) MCP, the Roblox design MCP from the makers of these skills (350 free credits at sign-up; every step has a free route): reference screens from top Roblox games with measured layouts, a UI linter (KitLint) on four devices and a layout score against one reference, motion timing clips, free kit packs (lint, icons, characters, effects) and art in the game's style (concept stills, screen previews, icons, particle sheets, logo, loading art, thumbnails). Search, the design guide, the lint and the layout score are free; generation, genre kit packs and the first open of a reference cost credits, quoted (`dry_run`) and asked first. Setup: Claude Code `claude mcp add --transport http --scope user --callback-port 3118 rodesigner https://rodesigner.com/api/mcp`, then sign in once in the browser; Codex `codex mcp add rodesigner --url https://rodesigner.com/api/mcp`; Cursor: add `https://rodesigner.com/api/mcp` to `mcp.json`. Without it the agent uses written storyboards, Studio screenshots, Roblox Cube and Blender
 
 ## Keeping it current
 

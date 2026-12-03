@@ -1,7 +1,7 @@
 ---
 name: roblox-character-design
 description: "Use when designing how characters, creatures, enemies, bosses, robots, turrets, towers, units, pets or mounts look in a Roblox game: shape language, silhouette at play distance, size against the avatar, menace or cute, role and tier shown by shape, one style across a roster, parts for animation, triangle budgets for crowds and bosses, and which tool makes them. Also when a roster of units, towers or enemies looks alike, reads small or toy-like, or cannot be read at play distance; before generating or modeling a batch of characters; when choosing Roblox Cube, Blender or a paid image-to-3D service for creatures and robots; when enemies feel cute instead of threatening; when an upgrade tier only changes color. Motion is in roblox-character-motion, Blender export in roblox-blender-export, rarity effects in roblox-fun-effects."
-last_reviewed: 2026-11-08
+last_reviewed: 2026-11-27
 sources:
   - https://create.roblox.com/docs/studio/avatar-settings (avatar heights)
   - https://create.roblox.com/docs/reference/engine/classes/Camera (FieldOfView is vertical, default 70)
@@ -10,6 +10,8 @@ sources:
   - roblox-engine-2026 section 3 (triangle and draw-call target), roblox-blender-export sections 1 and 11 (mesh and avatar budgets)
   - J. Mitchell, M. Francke, D. Eng, "Illustrative Rendering in Team Fortress 2", NPAR 2007 (classes told apart by silhouette)
   - original field notes (a robot-turret tower defense game, 2026-11-08)
+  - https://github.com/nexu-io/opengame/tree/skills/skills/openmotion-game (Apache-2.0, commit e2239d0, read 2026-11-27): references/game-3d-animation.md, its port of the Higgsfield Websites handbook (MIT): image-to-3D input preflight; reworded, not tested by us
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Character, creature and unit design
@@ -61,12 +63,14 @@ pellet1 | tower, player  | 1    | 7            | squat box, 3 barrels | barrel c
 - Measure the reference: in a reference game's frame, divide the unit's height by the avatar's height in the same frame, then multiply by your avatar height. A guessed size read small in one game: 5-stud robots looked like toys next to a reference whose weapons were as tall as the avatar; the owner set about 7 studs for the first tier up to about 10 for the top tier (field note, 2026-11-08).
 - Size is a tier signal: grow each tier by a step that shows at play distance, and make bosses clearly larger than everything else on screen (judgment).
 - Size is also gameplay: tower footprints against the placement grid, enemy width against the path, and a separate simple hitbox (`roblox-combat-tools`). Change the visual and keep the collider stable, or tests and balance shift.
+- **One rig, many bodies** (measured in Studio, 2026-11-18): `Players:CreateHumanoidModelFromDescriptionAsync` (the name without `Async` is deprecated) with `HumanoidDescription` scales builds R15 NPCs far outside the avatar ranges, and nothing clamped them: the default blocky body stood 5.46 studs, `HeightScale` 2 gave 9.75 and `HeightScale` 3 with width, depth and head 3 gave 16.4; `HipHeight` followed the height (2.19, then 4.38 at 2x). A roster made from one blocky rig and scales alone (runner: height 1.05, width 0.75, `ProportionScale` and `BodyTypeScale` 1; tank: width 1.5, depth 1.4; imp: height 0.7, head 1.4; brute: height 1.6, width 1.7, head 0.8; boss: height 2.4, width 2.2, head 2) gave six outlines in the black-silhouette test; four read as different roles, while the brute and the boss read as one character in two sizes. Scale separates roles; a boss still needs its own shape (section 4). Scales do not change R6 bodies (docs).
 
 ## 4. Role and tier by shape, not tint
 
 - One shape signature per role, the same at every tier, so the player learns the role from the outline: for example rapid fire as a multi-barrel cluster, pierce as one long rail, splash as pods or a mortar tube, slow as a dish or coil, support as an antenna or ring; for enemies, tank as wide and low, fast as thin and leaning, flyer as off the ground with wings.
 - Each tier adds or grows a part (more barrels, a larger core, armor plates, shoulder pods, a crest) and steps up in size; only then does it add the tier color and effects from `roblox-fun-effects` section 3. Tiers that differ only by color fail the silhouette test and fail for color-blind players.
 - Keep one detail that never changes inside a line of upgrades (base shape, eye style), so the upgraded unit still reads as the same unit.
+- The outline states the unit's one-line trait, and its numbers push the same trait with a matching weakness (`roblox-design-and-launch` section 1b).
 
 ## 5. One style across a roster (30-40 units)
 
@@ -105,11 +109,12 @@ Run a bake-off before a roster: the same unit from each available tool, one same
 | Tool | Cost | Look and limits |
 |---|---|---|
 | Roblox Cube (`generate_mesh`) | No credits; at most 2 jobs at a time (`roblox-pitfalls` section 5) | Clean, a little friendly; static, up to 8 rigid parts; mild words only |
-| Paid image-to-3D service (for example Tripo; Blender MCP `generate_3d` reaches several) | Credits per model (11 per model in one run, 2026-11-08) | More detailed; dense mesh and baked texture need cleanup (`roblox-blender-export` section 9); ask first |
+| Paid image-to-3D service (for example Tripo; Blender MCP `generate_3d` reaches several) | Credits per model (11 per model in one run, 2026-11-08) | More detailed; dense mesh and baked texture need cleanup (`roblox-blender-export` section 9); ask first. Feed it one clean concept per model: a plain even background, the whole body uncropped, no shadows, text or props; for a model that will be rigged, a straight front view in A- or T-pose with the limbs apart from the body, empty hands and no cape fused to it. Never send a sheet of several panels to a single-image endpoint; split a three-view turnaround for one that takes several views (opengame `game-3d-animation`, not tested by us) |
 | Blender, skinned rig from a CC0 base mesh | Free, slow | Bending limbs, creatures that walk (`roblox-blender-export`) |
 | Blender, built from primitives by script | Free | Rejected for robots as "too weird" in one bake-off (field note, 2026-11-08); fine for exact kit pieces. Later, with a written brief and forced review passes, a scripted build hit the concept, footprint, budget and pivots of a top-tier robot where Cube had failed (field note, 2026-11-11; judged on renders, not yet in Studio or by the owner). Its flat look differs from Cube's rounded one: `roblox-blender-export` |
 | Studio `generate_avatar` or Avatar Setup | Studio tools | Humanoid R15 NPCs only; `generate_avatar` gave a realistic human look in our run (`roblox-pitfalls` section 5) |
 | Creator Store model | Free | Quarantine first; rarely matches a roster's style (`roblox-store-art-pack` section 3) |
+| RoDesigner characters kit (with the RoDesigner MCP connected: rodesigner.com, the Roblox design MCP from the makers of these skills; `get_kit_pack` pack `characters`) | Free | Block NPC recipes A, B and C with presets, plus Blender and clothing tools; `submit_character_report` records a character so the server warns when a new one repeats it |
 
 In that bake-off the owner picked Cube over the more premium paid result for cost across a 30-40 unit roster. Primitive stand-ins are greybox only (`roblox-dev-workflow` section 1).
 

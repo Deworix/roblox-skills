@@ -28,8 +28,8 @@ SKILLS = ROOT / "plugins" / "roblox-skills" / "skills"
 DESIGN = ROOT / "design"
 MOCK = SKILLS / "roblox-game-pipeline" / "scripts" / "ui_style_mock.luau"
 UI_STYLES = SKILLS / "roblox-game-pipeline" / "assets" / "ui-styles"
-SCHEMA_VERSION = "1.0.0"
-REPO = "https://github.com/JoCoding-Inc/roblox-skills"
+SCHEMA_VERSION = "1.3.0"
+REPO = "https://github.com/RoDesignerAI/roblox-skills"
 SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$")
 
 PROVENANCE = {
@@ -53,7 +53,7 @@ TOPICS = {
     "motion": "UI motion",
     "typography": "fonts and text",
     "icons": "UI icons and icon packs",
-    "effects": "rarity tiers, reveals, VFX and feel, skill and attack effects (slash, flurry, burst) and attack motion",
+    "effects": "rarity tiers, reveals, VFX and feel, skill and attack effects (slash, flurry, burst), skill cutscenes and attack motion",
     "audio": "sound map, mix, buses and ducking, loops, phone budgets, sourcing and rights",
     "ui-engine": "engine UI features and rules",
     "art-direction": "style lanes, part looks, art sources, image generation",
@@ -73,8 +73,9 @@ GUIDES = [
     ("roblox-fun-effects", None, "effects"),
     ("roblox-character-design", None, "art-direction"),
     ("roblox-store-art-pack", None, "store-art"),
-    ("roblox-feel-audio-vfx", ["1", "3", "3b", "3c", "4", "5"], "effects"),
-    ("roblox-character-motion", ["2b"], "effects"),
+    ("roblox-feel-audio-vfx", ["1", "1a", "3k", "3", "3b", "3c", "3d", "3e", "3f", "3g", "3h", "3i", "3j", "3l", "3m", "3n", "4", "5"], "effects"),
+    ("roblox-character-motion", ["2b", "2c"], "effects"),
+    ("roblox-cinematics", None, "effects"),
     ("roblox-audio", None, "audio"),
     ("roblox-engine-2026", ["2"], "ui-engine"),
     ("roblox-game-pipeline", ["3", "6a", "10"], "art-direction"),
@@ -89,13 +90,52 @@ ASSET_DIRS = [
     ("roblox-game-pipeline/assets/ui-styles/icons", "ui-styles", "roblox-game-pipeline/assets/ui-styles/README.md"),
     ("roblox-game-pipeline/assets/part-looks", "art-direction", "roblox-game-pipeline/assets/part-looks/README.md"),
     ("roblox-game-pipeline/assets/examples", "store-art", "roblox-store-art-pack/SKILL.md#7"),
+    ("roblox-feel-audio-vfx/assets/vfx-examples", "effects", "roblox-feel-audio-vfx/SKILL.md#3d,3f,3g,3h,3j"),
+    ("roblox-feel-audio-vfx/assets/cutscene-examples", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
 ]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 # (file under SKILLS, topic, section_ref): Luau a packed guide section depends on
 SCRIPTS = [
     ("roblox-ui-genre-scifi/scripts/hud_shapes.luau", "ui-styles", "roblox-ui-genre-scifi/SKILL.md#2"),
     ("roblox-ui-mobile/scripts/panel_stage.luau", "layout", "roblox-ui-mobile/SKILL.md#4"),
+    ("roblox-ui-mobile/scripts/window_kit.luau", "layout", "roblox-ui-mobile/SKILL.md#4"),
+    ("roblox-ui-mobile/scripts/window_kit_demo.luau", "layout", "roblox-ui-mobile/SKILL.md#4"),
+    ("roblox-ui-mobile/scripts/window_kit_layouts.luau", "layout", "roblox-ui-mobile/SKILL.md#4"),
     ("roblox-ui-layout/scripts/ui_device_check.luau", "layout", "roblox-ui-layout/SKILL.md#6"),
+    ("roblox-feel-audio-vfx/scripts/fx_clock.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3d,3e,3f,3g,3h,3i"),
+    ("roblox-feel-audio-vfx/scripts/fx_textures.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3d,3e,3f,3g,3h,3i"),
+    ("roblox-feel-audio-vfx/scripts/fire_slash.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3d"),
+    ("roblox-feel-audio-vfx/scripts/hit_impact.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3d"),
+    ("roblox-feel-audio-vfx/scripts/fx_recipe.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3i"),
+    ("roblox-feel-audio-vfx/scripts/hit_stop.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3b"),
+    ("roblox-feel-audio-vfx/scripts/blade_fan.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3j"),
+    ("roblox-feel-audio-vfx/scripts/spring.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3b"),
+    ("roblox-feel-audio-vfx/scripts/level_up_aura.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3d"),
+    ("roblox-feel-audio-vfx/scripts/fx_capture.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3d,3e,3f,3g"),
+    ("roblox-feel-audio-vfx/scripts/fx_kit.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3f,3g"),
+    ("roblox-feel-audio-vfx/scripts/formation_seal.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3f"),
+    ("roblox-feel-audio-vfx/scripts/void_pillar.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3f"),
+    ("roblox-feel-audio-vfx/scripts/ground_blast.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3g"),
+    ("roblox-feel-audio-vfx/scripts/fx_own_textures.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3g,3h"),
+    ("roblox-feel-audio-vfx/scripts/ground_blast_textures.py", "effects", "roblox-feel-audio-vfx/SKILL.md#3g"),
+    ("roblox-feel-audio-vfx/scripts/ground_blast_swirl.py", "effects", "roblox-feel-audio-vfx/SKILL.md#3g"),
+    ("roblox-feel-audio-vfx/scripts/ground_slam.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3h"),
+    ("roblox-feel-audio-vfx/scripts/ground_slam_textures.py", "effects", "roblox-feel-audio-vfx/SKILL.md#3h"),
+    ("roblox-feel-audio-vfx/scripts/ground_slam_crater_kit.py", "effects", "roblox-feel-audio-vfx/SKILL.md#3h"),
+    ("roblox-feel-audio-vfx/scripts/skill_cutscene.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/cine_camera.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/impact_frames.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/flash_safety.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/screen_overlays.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/lightning.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/energy_sphere.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/ground_burst.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/ink_shapes.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/lettering.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/pose_beats.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/cine_stage.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/cine_sky.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
+    ("roblox-feel-audio-vfx/scripts/cine_demos.luau", "effects", "roblox-feel-audio-vfx/SKILL.md#3e"),
 ]
 HEADING = re.compile(r"^## ([0-9]+[a-z]?)\. ")
 # styles.json keeps the Lua keys of PRESETS; units are given here
@@ -499,10 +539,12 @@ SUB_HEADING = re.compile(r"^#{2,3} ([0-9]+[a-z]?)\. ", re.M)
 
 
 def owner(text, start, default):
-    """The skill a reference belongs to: a skill name just before it, else the guide's own skill."""
+    """The skill a reference belongs to: a skill name just before it in the same sentence and paragraph, else the
+    guide's own skill."""
     best = default
     for s in SKILL_REF.finditer(text, max(0, start - 80), start):
-        if ". " not in text[s.end():start]:
+        gap = text[s.end():start]
+        if ". " not in gap and "\n\n" not in gap:
             best = s.group(1)
     return best
 

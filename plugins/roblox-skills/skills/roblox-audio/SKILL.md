@@ -1,15 +1,20 @@
 ---
 name: roblox-audio
 description: "Use when adding sound effects, music or ambience to a Roblox game: an event sound map with stable ids and each cue described in words, mix and starting volumes, buses and ducking with the Audio API (AudioPlayer, AudioFader, AudioCompressor sidechain), loops and music changes, Sound vs the Audio API, phone budgets and loading, sourcing from the Creator Store (licensed catalog, privacy and grants, acquire rules, imports, AI audio) and measuring in Studio. Also when a game is silent or every action sounds the same, audio is too loud, clips, stacks or tires the ear, music restarts on respawn or loops with a gap, a Store sound plays in Studio but not in the live game or in a group-owned game, a Toolbox click inserted a Sound object, when picking ids for UI, reward, egg, boss or music cues, before importing or generating audio, and before calling the audio of a release done. Particles, lighting and the feel checklist stay in roblox-feel-audio-vfx; what a reward escalates to stays in roblox-fun-effects."
-last_reviewed: 2026-11-09
+last_reviewed: 2026-11-25
 sources:
   - https://create.roblox.com/docs/audio/assets (updated 2026-11-06; Creator Store audio, import rules, classification)
+  - https://create.roblox.com/docs/cloud/guides/usage-assets (Open Cloud upload limits per asset type, read 2026-11-20)
   - https://create.roblox.com/docs/audio/objects and /audio/effects (Sound, SoundGroup and SoundEffect discouraged; wiring; ListenerLocation)
   - https://create.roblox.com/docs/reference/engine/classes/AudioPlayer, AudioFader, AudioCompressor, AudioAnalyzer (ranges, pins, GetWaveformAsync)
   - https://create.roblox.com/docs/projects/assets/privacy (grants; game grants are permanent)
   - https://create.roblox.com/docs/generative-AI (responsibility for AI-made content)
   - DevForum staff posts t/1701697 (2022 audio privacy change), t/2980704 (2024-05 public SFX distribution), t/3164792 (2024-09 DistroKid music)
+  - https://devforum.roblox.com/t/5012645 ("Tens of Thousands of New Songs for Your Games", staff post 2026-12-02, its third edit read 2026-12-03: Symphonic Distribution and Epidemic Sound music in the Creator Store); creator docs audio/assets (creator-docs main), the Studio MCP search_asset schema and one live Store search, read 2026-12-03
   - Studio MCP search_asset tool schema (read 2026-11-09)
+  - https://devforum.roblox.com/t/4950480 (text-to-speech asset creation, Studio beta, staff post 2026-10-22) and https://create.roblox.com/docs/ai/accelerated-workflows (audio items), read 2026-11-20
+  - https://github.com/kociden/sakurai-skill (unofficial AI summary of the Japanese captions of Masahiro Sakurai's YouTube series Masahiro Sakurai on Creating Games, 2022-2025; no licence, rules re-authored, not checked against the videos; read 2026-11-25)
+  - field notes from generated sound-effect and music runs and vendor licence terms read (2026-11-20; vendors not named)
   - field notes from live Creator Store searches and loudness measurements (2026-11-09)
   - original (event map, volumes, ducking values and budgets are judgment)
 ---
@@ -50,7 +55,7 @@ One row per game moment. Keep the event id stable (snake_case) so code, settings
 | `egg_reveal` | 300-800 ms, bright, rising, pop plus chime | SFX | Grows with the tier |
 | `rare_reveal` | 1.5-4 s, bright, rising build then a hit, layered (riser, impact, sparkle or choir) | SFX | The loudest cue in the game; duck the music |
 | `boss_warning` | 1-3 s, dark, low horn or alarm, falling or pulsing, layered | SFX | Duck the music, then switch to `music_combat` |
-| `hit` | 50-200 ms, punchy, impact plus body, single or layered | SFX | Positional; random pitch of +-3-5 % |
+| `hit` | 50-200 ms, punchy: loudest at the very start, short tail; impact plus body, single or layered | SFX | Positional; random pitch of +-3-5 % |
 | `round_start` | 0.5-1.5 s, bright, rising; short beeps, then a higher "go" | SFX | |
 | `victory` | 2-5 s, bright, rising, major jingle, layered | Music | Stops or ducks the round music |
 | `defeat` | 1.5-4 s, dark, falling, minor, shorter than `victory` | Music | |
@@ -63,11 +68,13 @@ Rules (judgment):
 - Rare beats common: the rarer the moment, the longer and louder the cue. Common cues stay short and quiet so they do not tire the ear.
 - Never play two tier sounds at once, or a tier jingle over music that is not ducked (`roblox-fun-effects` section 4).
 - Silence is a valid value: write `false` in the map so nobody adds a sound there later by accident.
+- Give every one-shot cue a maximum length in the map and cut it there (a timed stop or `PlaybackRegion`), and stop every one-shot still sounding on restart or respawn. Catalog effects are often long files with several takes: in one game a scream, a sting and a shout played uncut ran up to 6 s and kept sounding after a restart. With caps of 1.5-2.6 s, four one-shots still sounded 1.2 s after a catch and none at 2.8 s (field note, 2026-11-16).
 
 ## 2. Mix and volumes (judgment)
 
 - Starting fader volumes: Master 1, SFX 0.7, UI 0.5, Music 0.35. Tune by ear from there.
 - Loudness order: rare reveal > rewards and level-up > hits and pickups > UI > music > ambience.
+- In fights, rank cues by how much they change the outcome, not by the file's loudness. One fighting game's order, loudest first: kill, hit, special move or voice, explosion, dodge, whiff, jump and landing, footsteps (relayed from its director's video series, sources). A long reverb tail buries the next hit: keep tails short where hits come fast, and let a heavy hit's main sound end inside its hit stop (`roblox-fun-effects` section 8).
 - `AudioPlayer.Volume` and `AudioFader.Volume` both range from 0 to 10 (docs); values over 1 amplify. Keep them at 1 or below, and fix a quiet asset with its own player volume, not with the bus.
 - Store assets differ in level: a Roblox UI click peaked at -5.9 dBFS and a ProSoundEffects cue at -14.3 dBFS (field note, 2026-11-09). Set a volume per cue after listening; never expect two assets to match.
 - Random pitch of +-3 % (`PlaybackSpeed` 0.97-1.03) on repeated cues hides the repeat. `PlaybackSpeed` changes length and pitch together (docs: range 0 to 20).
@@ -135,6 +142,7 @@ Ducking, two ways:
 - Crossfade with two players: tween one down and the other up over 0.5-1.5 s, then stop the silent one (judgment).
 - Keep music in a client script that does not reset on respawn (the section 3 sketch). Never restart the track when the character dies.
 - Seam check: listen to 3 loops, or compare the first and last 50 ms with `GetWaveformAsync` (section 8). A click or gap at the seam means trimming with `LoopRegion` or picking another track.
+- **Generated music loops** (field notes, 2026-11-20; not yet judged by ear by a person). None of the generators we tried offered a seamless-loop option, and tracks asked for at 90 s came back at 86-93 s with a quiet intro (up to 6 s) and a fading end. A recipe that produced 64-75 s loops: cut the intro and the fade where the 0.5 s level is more than 6 dB under the track's median; in the last 24 s find the position whose onset pattern over 8 s best matches the start; crossfade 2 s with equal power there; export FLAC or OGG (both accepted for import, section 7), not MP3, because MP3 encoders commonly add padding at both ends, which breaks a gapless loop. Then run the seam check above.
 - Beat sync: `AudioPlayer:Play` takes an optional time scheduled against `SoundService:GetMixerTime()` for sample-accurate starts (docs); useful for rhythm games.
 
 ## 5. Sound vs the Audio API
@@ -165,8 +173,13 @@ The Creator Store holds "more than 100,000 professionally-produced sound effects
 | Roblox licensed catalog (music and SFX) | Yes: "All of the Roblox official licensed catalog of Music and SFX will remain Public and usable by developers in any of their experiences." | DevForum staff post t/1701697 (2022) |
 | Someone else's private audio | Only with the owner's grant: to a friend or group as a collaborator, or to the game itself. A game grant cannot be revoked. | docs, projects/assets/privacy |
 | Public distributed audio: DistroKid music (since 2024-09), community SFX (since 2024-05) | Only after it is acquired: Get in the Creator Store, or insert it in Studio, which adds it to that user's inventory. "Currently, groups cannot acquire audio assets from the Creator Store", so a group-owned game may stay silent. Test in a group-owned place. | DevForum staff posts t/3164792 and t/2980704 (2024); not re-checked on 2026-11-09 |
+| Partner music: Symphonic Distribution and Epidemic Sound (since 2026-12-02); Too Lost (added in July, same post) | The post's steps add the track to your inventory before it goes in the game, as with acquired audio. It does not say whether a group can acquire these tracks, and we did not test it: test in a group-owned place. | DevForum staff post t/5012645 (2026-12-02, read 2026-12-03); the group question is not verified |
 | Your own uploads | Yes when the uploader owns the game too. Upload under the user or group that owns the game, or grant the game. | docs, projects/assets/privacy |
 
+- **Partner music added on 2026-12-02** (DevForum staff post t/5012645, read 2026-12-03). Music from Symphonic Distribution and Epidemic Sound is in the Creator Store: "tens of thousands of tracks", delivered in batches "over the coming weeks", so a missing artist or genre may arrive later. Symphonic is independent artists: Latin, hip-hop, pop, rock, electronic, reggae and dancehall, Afrobeats. Epidemic Sound is production music "built to sit under gameplay and dialogue" (the post names menus, background loops and cutscenes).
+- **Its cost and rights** (same post, FAQ). Cost: "Like other music in the Creator Store, you can add Symphonic and Epidemic Sound tracks to your games at no cost." That line still carried an editing marker ("[PM to confirm]") when read, so it is the post's wording, not a settled term. Rights: "These tracks are licensed for use on Roblox. To use Epidemic Sound music off-platform, you'll need your own Epidemic Sound license." So a trailer or clip posted outside Roblox (YouTube, X, TikTok) must not carry an Epidemic Sound track unless the developer holds that licence; the post names no off-platform route for Symphonic tracks, so treat them as Roblox-only too (judgment). Videos with music from either partner can be posted to Roblox Moments as they are (same post).
+- **Finding it** (same post): Creator Store, Audio tab, or the Studio Toolbox; browse the Symphonic and Epidemic Sound sections, or search by song, artist or genre; filter Audio Type to music; listen to the 15-second preview; add the track to your inventory, then play it in the game (section 5). Not verified: Studio MCP `search_asset` still has no creator or partner filter (tool schema, read 2026-12-03), and on 2026-12-03 the undocumented Store search below returned no account named after either partner in the first 10 results for each partner's name, so the partner sections were not reached from an agent.
+- **Use** (judgment): for lobby, combat and boss music look in the licensed and partner catalog first, with the cue described in words before the search (section 1); generate or commission music only when nothing fits. Every id is still tested in the real game under its real owner (section 8).
 - Accounts seen carrying licensed audio in Store search (field note, 2026-11-09): Roblox (user 1), ProSoundEffects (user 7462895450) and APMOfficial (user 7462718749), all verified creators. DistrokidOfficial (user 7135127272) carries DistroKid music, which needs acquiring. The docs do not list which partner accounts count as the licensed catalog, so test every id in the real game (section 8).
 - Search with Studio MCP `search_asset`: `assetType: "Audio"`, `scope: "creator_store"`, `audioMinDuration` / `audioMaxDuration` in seconds, `verifiedCreatorsOnly: true` (tool schema, 2026-11-09). In the Toolbox: Creator Store tab, category Audio (docs).
 - `search_asset` has no creator filter (tool schema, 2026-11-11). To list one account's audio, the unauthenticated `https://apis.roblox.com/toolbox-service/v1/marketplace/3?keyword=...&creatorTargetId=<user id>` (3 = Audio) returned only that creator's assets, and `/toolbox-service/v1/items/details?assetIds=` gives each name and creator (field note, 2026-11-11). Both are undocumented and may change; the documented search is in `roblox-pitfalls` section 2.
@@ -177,11 +190,17 @@ Importing (docs, audio/assets):
 - You must hold the legal rights. One track in `.mp3`, `.ogg`, `.wav` or `.flac`, under 20 MB and under 7 minutes, 48 kHz or less, mono, stereo, 3.0 or 5.1.
 - 2,000 free imports per 30 days if ID verified, 100 if not. Imports go through moderation and are classified automatically as sound effect or song.
 - Through the Asset Manager, the Creator Dashboard or Open Cloud (`POST https://apis.roblox.com/assets/v1/assets`, `assetType` Audio). New uploads are private; grant other games as in the table.
+- The two docs pages differ on Open Cloud: audio/assets names Open Cloud among the import paths under the 2,000 / 100 limit above, while the Open Cloud assets guide (cloud/guides/usage-assets, read 2026-11-20) gives audio "up to 100 uploads per month if you're ID-verified" and "up to 10 total uploads per month if you aren't". Assume the lower numbers for API uploads until tested.
 - Distributing your own SFX on the Creator Store: under 10 s, no music or speech, uploader 13+ and ID verified, plus copyright and moderation checks (DevForum staff post t/2980704, 2024; check the current rules before relying on them).
 
 AI-made audio: no audio-specific rule was found in the docs (searched 2026-11-09). The generative-AI page says "You are responsible for the content delivered to users, even if it is AI-generated." Treat it like any import: confirm the AI vendor's licence gives you the rights, and expect the same moderation and copyright checks (judgment).
 
-Records: one line per cue in `assets/LICENSES.md` with the event id, asset id, creator account and source (licensed catalog, acquired, own upload, or AI vendor and licence). Never rip audio from videos, other games or charts, and never re-upload Store audio.
+- **What Roblox generates:** no sound-effect or music generator. Its generated audio is text-to-speech: `AssetService:CreateAssetAsync` with an `AudioTextToSpeech` object and `Enum.AssetType.Audio` creates a speech asset in Studio, with no play-time rate limit (Studio beta, DevForum t/4950480, 2026-10-22). Only the text, voice id, pitch (-12 to 12) and speed (0.5 to 2) are read; assets are named `TTS_Asset_<id>`, with no name, description or creator option yet. The docs AI workflows page lists text-to-speech and speech-to-text as its audio items, and the Studio MCP generate tools include no audio tool (tool list read 2026-11-20). Effects and music come from outside generators.
+- **Licence check before using a generator** (judgment, from vendor terms we read on 2026-11-20): read the terms for (a) commercial use in a game; (b) whether output may be redistributed as isolated audio files or sample libraries: some terms forbid that while allowing use inside your own game, so check before distributing a generated effect on the Creator Store; (c) plan or revenue limits on the licence. Record the generator and licence per cue (Records, below).
+- **Generated effects** (field notes, 2026-11-20): describe the cue in words as in section 1, ask for an isolated, dry sound with no music, voice or background, and set the length (we used 1.5 s for an impact, 2.5 s for a roar, 3.5 s for a death). 24 clips from two generators arrived with 0-211 ms of leading silence: trim to the first sample above about -40 dBFS, add a 3 ms fade-in and a 30 ms fade-out, and set the peak to -1 dBFS before upload; a hit that starts late reads as lag. One clip needed +12.6 dB to reach that peak: listen for raised noise.
+- **Generation runs** (field notes, 2026-11-20): generation time differed by more than 100x between two providers on the same day (seconds against half an hour in a queue), so do not put generation in a blocking step of a pipeline (judgment from one day's runs). One prompt for a calm instrumental track was refused by a content filter and passed after rewording: retry with plainer words before assuming the idea is blocked. Generated music loops: section 4.
+
+Records: one line per cue in `assets/LICENSES.md` with the event id, asset id, creator account and source (licensed catalog, acquired, partner music with the partner's name, own upload, or AI vendor and licence). Never rip audio from videos, other games or charts, and never re-upload Store audio.
 
 ## 8. Measuring and review
 
@@ -189,9 +208,11 @@ In Studio (docs):
 - Set `Asset`, wait for `IsReady`, then read `TimeLength` (seconds): the real length.
 - `AudioPlayer:GetWaveformAsync(NumberRange.new(0, length), samples)` returns `samples` numbers from -1 to 1 without playing the asset. It yields, and returns an empty table if the waveform cannot be read. Peak dBFS = 20 * log10(max |value|).
 - `GetWaveformAsync` worked in Edit mode, without a playtest. Ask for about 2,000 samples per second of audio: a few dozen samples for a whole clip under-read the peak (field note, 2026-11-11).
-- `AudioAnalyzer.PeakLevel` and `RmsLevel` measure a live stream (`GetSpectrum` with `SpectrumEnabled`). On the server they are always 0, so read them on the client.
+- Measure a clip's tempo before wiring a cue to it: one note said a heartbeat loop ran at 96 BPM, and `GetWaveformAsync` at 50 samples a second showed beats at 0.10, 1.04, 2.00, 2.94 s and on, 64 a minute over the 60.06 s clip (field note, 2026-11-16).
+- `AudioAnalyzer.PeakLevel` and `RmsLevel` measure a live stream (`GetSpectrum` with `SpectrumEnabled`). On the server they are always 0, so read them on the client. To measure a positional rolloff, isolate one listener and an analyzer and move a steady clip away from it: one game measured shares of 1.00, 1.00, 0.70, 0.52, 0.15, 0.04 and 0 at 0.5, 5, 10, 25, 45, 60 and 70 studs for its emitter curve, then logged real step levels by distance in a chase to compare (field note, 2026-11-16).
 - A game still on `Sound` and `SoundGroup` cannot feed an `AudioAnalyzer`: a `Wire` connects only the audio objects (docs, Wire). Measure each asset by id with an `AudioPlayer` (the sketch below), then add its playback volume: change in dB = 20 * log10(`Sound.Volume` * `SoundGroup.Volume`) (judgment). Or move the game to the Audio API first (section 5).
 - `Sound.PlaybackLoudness` (0 to 1000, docs) is the only live meter on a `Sound`. It ignores `Sound.Volume`, lags behind playback and under-reads clips shorter than about 100 ms (field note, 2026-11-11), so use it to compare, not to measure.
+- In-viewport visualizations for `AudioEmitter`s and `Sound`s in the Visualization Modes menu (release notes 748, Pending; `roblox-studio-ai-tools` section 8).
 - Short SFX: integrated LUFS is meaningless (a short UI click measured -70 LUFS because of the 400 ms gate). Compare peak and the loudest 50 ms RMS instead; compare music by integrated LUFS (field note, 2026-11-09).
 
 Measuring sketch (untested; written from the docs on 2026-11-09):

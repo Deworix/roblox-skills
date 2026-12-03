@@ -4,8 +4,10 @@ description: "Use when deciding whether and how a Roblox game gets cinematics: i
 last_reviewed: 2026-11-12
 sources:
   - roblox-pitfalls (execute_luau resets Scriptable camera; anchored NPC poses)
+  - RoDesigner, relayed 2026-12-03 (Studio 0.749, a Play client, its own film module): the camera type after an `execute_luau` call returns, and the game camera's angle after a film; not tested by us
   - DevForum community threads on Scriptable camera cutscenes (opinion, not Roblox docs)
   - original (planning notes; the budgets below are design judgment, not measured)
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Cinematics for Roblox games
@@ -24,7 +26,7 @@ Roblox has no official cutscene guide in the creator docs we checked (2026-11-03
 | Style: letterbox bars + slow pans, handheld shake, or a fast-cut montage | Slow pan + bars |
 | Voice, music or text captions | Music + short text lines |
 
-If the developer cannot picture a style, show it: storyboard stills per style, or a 4-5 s clip per style when they want to see the motion (`roblox-game-pipeline` section 10a; clips cost more, quote first).
+If the developer cannot picture a style, show it: storyboard stills per style, or a 4-5 s clip per style when they want to see the motion (`roblox-game-pipeline` section 10a; clips cost more, quote first). With the RoDesigner MCP connected (rodesigner.com, the Roblox design MCP from the makers of these skills), `generate_game_asset` kind `scene` draws one still per style from the shot, action, camera and lighting, and `character_image` keeps the boss or hero on model (credits, `dry_run` first); `find_motion_references` (kind `cutscene` or `camera_move`) gives real clips' timing for free.
 
 If the genre is a simulator or tycoon and the developer is unsure, recommend a 5-8 s "unlock moment" instead of an intro: players there come to play, not watch (see `roblox-design-and-launch` section 1a on short sessions).
 
@@ -40,6 +42,8 @@ If the genre is a simulator or tycoon and the developer is unsure, recommend a 5
 
 Keep the first minute interactive: a long intro before the first action costs the early retention that the platform data points to (median session about 7 min).
 
+Measured in one game: a 48 s first-join intro was finished by everyone who watched it, yet 77 percent of first sessions on phones and 66 percent on computers skipped it, at 7-9 s; on tablets 19 percent skipped, at 13-20 s (field note, 2026-11-16). Log a cutscene-end event with how it ended (finished or skipped) and when, per device. What the first 7-9 s show is all most players see (judgment).
+
 ## 3. Three ways to make one
 
 | Method | Use when | Notes |
@@ -48,18 +52,21 @@ Keep the first minute interactive: a long intro before the first action costs th
 | Animation Editor on a camera rig, played through an Animator | Complex timing with actors and camera together | More setup; plugins exist (community) but check they are maintained |
 | Pre-rendered image sequence or video frame | Trailer-like title cards | Heavy; not recommended for a first game |
 
-### 3a. Script recipe (client; syntax checked with luau-analyze, not run in a live playtest, so adapt and test)
+A worked skill cutscene (shot table, impact frames, dark beat, flash cap counted in code, element scripts and capture strips): `roblox-feel-audio-vfx` section 3e; its 3-per-second flash cap is how a skill cutscene meets rule 10.
+
+### 3a. Script recipe (client; run once in Studio Play in the Device Simulator on 2026-11-22: a two-shot film skipped at 1 s, then played to the end, put back the camera, the touch controls and the speeds both times; the death and respawn paths were not run, so adapt and test)
 
 ```luau
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
-local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
 local running = 0 -- newest cinematic wins
 local activeTween: Tween? = nil
 -- state from before the first cinematic; one that interrupts another keeps it
-local saved: {type: Enum.CameraType, subject: Instance?, fov: number}? = nil
+type Saved = {cf: CFrame, type: Enum.CameraType, subject: Instance?, fov: number, touch: boolean, hum: Humanoid?, walk: number, jumpPower: number, jumpHeight: number}
+local saved: Saved? = nil
 
 local function restore(withSubject: boolean)
 	if activeTween then -- or it keeps writing CFrame and FOV after the restore
@@ -67,10 +74,15 @@ local function restore(withSubject: boolean)
 		activeTween = nil
 	end
 	if not saved then return end
+	camera.CFrame = saved.cf -- before the type: the game camera takes its angle from the camera's CFrame
 	camera.CameraType = saved.type
 	if withSubject and saved.subject and saved.subject.Parent then camera.CameraSubject = saved.subject end
 	camera.FieldOfView = saved.fov
-	controls:Enable() -- only play() below disabled it
+	GuiService.TouchControlsEnabled = saved.touch -- only play() below changed these
+	local hum = saved.hum
+	if hum and hum.Parent then
+		hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = saved.walk, saved.jumpPower, saved.jumpHeight
+	end
 	saved = nil
 end
 
@@ -95,8 +107,13 @@ local function play(shots, skipSignal: RBXScriptSignal)
 	running += 1
 	local me = running
 	if not saved then
-		saved = {type = camera.CameraType, subject = camera.CameraSubject, fov = camera.FieldOfView}
-		controls:Disable() -- the movement lock lives here, never in the caller
+		local char = player.Character
+		local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+		saved = {cf = camera.CFrame, type = camera.CameraType, subject = camera.CameraSubject, fov = camera.FieldOfView, touch = GuiService.TouchControlsEnabled,
+			hum = hum, walk = if hum then hum.WalkSpeed else 0, jumpPower = if hum then hum.JumpPower else 0, jumpHeight = if hum then hum.JumpHeight else 0}
+		-- the movement lock lives here, never in the caller: no thumbstick or jump button, no walking or jumping
+		GuiService.TouchControlsEnabled = false
+		if hum then hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = 0, 0, 0 end
 	end
 	local skipped = false
 	local skipConn = skipSignal:Connect(function() skipped = true end)
@@ -124,7 +141,11 @@ local function play(shots, skipSignal: RBXScriptSignal)
 end
 ```
 
-Movement is locked inside `play` with the camera: the first cinematic saves and disables the controls, `restore` enables them once on every exit, death included. Never lock or save movement in the caller: a second cinematic would save the locked state and restore it. Do not restore hard-coded defaults.
+Movement is locked inside `play` with the camera: the first cinematic saves the touch controls and the humanoid's `WalkSpeed`, `JumpPower` and `JumpHeight`, hides the controls and sets the three to 0; `restore` puts the saved values back once on every exit, death included. Never lock or save movement in the caller: a second cinematic would save the locked state and restore it. Do not restore hard-coded defaults. A game whose server rewrites `WalkSpeed` while the film plays (a sprint or stats system) pauses that too. Not `PlayerModule:GetControls():Disable()`: in Studio's Device Simulator (Samsung Galaxy A06, 2026-11-22; seen by a builder, then again with the test place's only script switched off) it left the thumbstick and the jump button on screen through the lock and added a second `TouchGui` that stayed after `Enable()`; `GuiService.TouchControlsEnabled = false` hid both and kept one.
+
+The view comes back too: restoring `CameraType`, `CameraSubject` and `FieldOfView` is not enough, because the `PlayerModule` camera picks its angle up from the camera's current `CFrame`, so after a film the game camera came back facing the film's last shot. Saving `camera.CFrame` before the film and setting it back before `CameraType` fixed it: 0.0 degrees off (relayed by RoDesigner, measured in its own film module: Studio 0.749, 2026-12-03, a Play client; not tested by us). The two `cf` lines were added to the recipe on that word on 2026-12-03, after its run of 2026-11-22: check the angle after the film in your first Studio run. An older field note agrees: after a scripted camera was released, the Custom camera kept the scripted `CFrame` (`roblox-pitfalls` section 3, 'Screenshots in Play', 2026-11-09).
+
+Lens fights: a camera or zoom module that writes `Camera.FieldOfView` every frame overrides the cinematic's lens. One game measured 70 on every frame of a shot that asked for 42, and its start screen had the same fault. Route the film's lens through that module (a setter it applies each frame, cleared with nil on every exit) or bind the film's step after it, and log `FieldOfView` per frame in the first Studio check before judging any framing (field note, 2026-11-17).
 
 ## 4. Shot list (write it before code)
 
@@ -136,14 +157,20 @@ Shot 01 | 3.0 s | marks Shot01_A -> Shot01_B | slow push-in | FOV 70 -> 55 | tex
 
 Keep 3-6 shots per cinematic. Name every mark. Include what the player's character does (frozen, hidden, or acting).
 
+Framing rules from built boss reveals and world tours:
+- **Keep the player's character out of shots by geometry, not luck.** Build the camera keys in a frame made at the film's start from the subject's ground point and the character (forward = the flat direction from the character to the ground). Put low cameras between the character and the boss, then turn the whole low run about the ground by the first angle of 0, +-25 ... +-125 degrees that keeps the character's box (about 4 x 4 studs and 9.5 tall with a weapon on the back) out of every low picture between the bars, on a 16:9 screen and an 800 x 360 phone, with 6 degrees of lens and 1 stud of box to spare for shake. When no turn works (the character stands close to the subject), hide the character's own parts on that client with `LocalTransparencyModifier` until the camera has passed it, and restore them on every exit. Test the rule as code with the box, not by eye: by eye, the character's back and weapon filled a third of the first low shot (field note, 2026-11-18).
+- **Fit key for a big subject:** give the landing and roar shots no aim or lens of their own and compute both from where the camera stands, so the whole body sits between the bars (feet at about -0.45 of the half-height, top at +0.85) with ground under it. For a 27-stud boss that gave FOV 67 from 38 studs and 75 from 32; hand-framed shots had cut the boss at the waist and showed no ground. Keep every camera 1 stud short of walls (a ray from 6 studs up) and at least 15 studs from the subject's centre (field note, 2026-11-18).
+- **A fly-through flies low:** 8-11 studs up, under gate beams, past each creature group from its side. A first version at 20-44 studs read the creatures as dots. Write the path as data and test it by sampling every 0.01 s: near the road, always moving on, clear of every gate, never under 6 studs, 12-16 s long. Move creature groups that a raised weapon would sweep across the lens (field note, 2026-11-17).
+- **Title inside the bars:** lay the title out at the 800 x 360 phone picture and scale it by the picture height with a `UIScale`, because `TextSize` stops at 100 px; keep capitals about 10 percent of the picture height on every screen (field note, 2026-11-18).
+
 ## 5. Rules (checklist)
 
 1. **Skip:** a visible Skip button (touch size, 44 px or more), gamepad and keyboard binding. Skip restores everything exactly as the end of the cutscene would.
-2. **Restore:** save camera type, subject and FOV before; restore after, also on skip, error and player death. Restore only what the cinematic changed, and remove only what it created (`roblox-feel-audio-vfx` section 3b, ownership rule).
+2. **Restore:** save the camera's `CFrame`, type, subject and FOV before; restore after (the `CFrame` first, section 3a), also on skip, error and player death. Restore only what the cinematic changed, and remove only what it created (`roblox-feel-audio-vfx` section 3b, ownership rule). Hide the game's overlays too and give them back on every exit: touch controls, open panels, guide arrows, pending notices and world `BillboardGui`s. Hide world labels by setting `MaxDistance` to about 0.01 and restoring it, not by `Enabled`: other scripts toggle `Enabled` with their own state and switch a label back on mid-film. One game found a reward notice and NPC name tags over its intro only in captures (field note, 2026-11-17).
 3. **Input:** lock movement controls during the cutscene inside the cinematic module (section 3a), never in the caller; unlock on every exit, death included.
 4. **Safety:** make the player invulnerable or anchored while the camera is away from the character; unanchor after, on every exit, and save the old state once in one place like the camera (first save wins). Anchored roots ignore `Humanoid:MoveTo` (`roblox-pitfalls`).
 5. **Streaming:** with `StreamingEnabled`, call `Player:RequestStreamAroundAsync(position)` for the cutscene area before the first shot, or shots show unloaded geometry.
-6. **Client authority:** the server sends one event ("play cinematic X to player P") and tracks "seen X" in the save; the client plays it. Do not let the client decide that a reward was earned.
+6. **Client authority:** the server sends one event ("play cinematic X to player P") and tracks "seen X" in the save; the client plays it. Do not let the client decide that a reward was earned. When a film covers a server-run activity (a boss entrance, a run), the server owns the wait: it sets and saves "seen" at the trigger (a skip, death or leave never replays it), names the one player who gets the film (everyone else gets the normal entrance) and holds the activity for max(normal wait, film length - lead-in + 0.3 s), so no attack lands during the film. Cap any hold that waits for the client's "ended" report: with a 10 s cap, a client that never reported was released at 10.03 s. Skip is one remote the server accepts once, only from that player, only while the activity is held, rate-limited, and it shortens the hold to the normal wait, never below it (field notes, 2026-11-15 and 2026-11-18). Mark "seen" only when the full version played: a short fallback must not use up a once-per-save film (judgment).
 7. **Overlap:** one cinematic owner at a time; a new one cancels the old one cleanly.
 8. **Mobile:** test on a phone in the Studio Device Simulator (`roblox-ui-layout` section 6); letterbox bars must not cover the Roblox top-left buttons or the Skip button.
 9. **Performance:** no new heavy effects only for the cutscene; check frame time on a low-end phone profile.
@@ -152,7 +179,7 @@ Keep 3-6 shots per cinematic. Name every mark. Include what the player's charact
 
 ## 6. Testing through Studio MCP
 
-- `execute_luau` returning resets a Scriptable camera to Custom, so screenshots show the default camera. Re-arm the camera inside the same call or play the cinematic from a real LocalScript in a play session (`roblox-pitfalls` section 3, 'Screenshots in Play', gives a binding that survives between calls).
+- When an `execute_luau` call returns, Studio puts the camera type back to what it was when the call started (relayed by RoDesigner: Studio 0.749, 2026-12-03, a Play client; not tested by us). A call that sets Scriptable from Custom gets Custom back, so screenshots show the default camera; a call that started mid-film on Scriptable, set Custom and returned left the next call on Scriptable, which looks like a failed restore; a `task.delay(0.5)` that set Custom after the return stuck. Start and end a film from `task.delay` after the call returns, or play the cinematic from a real LocalScript in a play session (`roblox-pitfalls` section 3, 'Screenshots in Play', gives a binding that survives between calls).
 - Record evidence per shot: one screenshot at the middle of each shot, plus one after the cutscene ends (camera and controls restored).
 - Captures land seconds after the call, so a 4 s intro at real speed was never caught; at 0.25x it was. Give the cutscene timeline a Studio-only time-scale attribute and slow it together with the sim's debug speed for shots (field note, 2026-11-11). Judge real-speed timing by watching it in Play (`roblox-game-pipeline` section 7a).
 - Test the three exits: complete, skip, player dies or leaves mid-cutscene.

@@ -1,7 +1,7 @@
 ---
 name: roblox-dev-workflow
 description: "Use to run a Roblox game from idea to live ops with an AI agent: planning, prototype, building, art/asset creation, UI, testing, publishing and iteration. Routes each job to the right tool (Studio MCP, Assistant, Roblox Cube, Blender MCP, Creator Store, Rojo, Open Cloud). Also when deciding which tool makes an asset, how to structure a project, what to do next after a prototype, how to test a change, how to organise a multi-session build, or how to brief and run parallel agents (worktree lanes, an agent that stalls). Run roblox-project-intake first if docs/brief.md does not exist."
-last_reviewed: 2026-11-12
+last_reviewed: 2026-11-24
 sources:
   - https://create.roblox.com/docs/studio/mcp
   - https://create.roblox.com/docs/assistant/guide
@@ -16,6 +16,7 @@ sources:
   - https://github.com/Roblox/jest-roblox (CHANGELOG 3.20.1), rojo-rbx/rojo and UpliftGames/wally releases (gh api, 2026-11-03)
   - https://code.claude.com/docs/en/sub-agents and /docs/en/worktrees (the isolation worktree option, worktree.baseRef setting, background permission prompts; read via Context7, 2026-11-03)
   - original (field notes)
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Roblox development workflow (idea to live ops)
@@ -24,13 +25,14 @@ Run `roblox-game-pipeline` for the staged flow (questions, working mode, plan). 
 
 ## 0. Look up before you use (every session)
 
-The model's own API knowledge is older than Studio. At session start call the Studio MCP `list_skills` (Roblox ships `rbx-*` skills for docs search, device and network simulation, profiling, unit tests, debugging, analytics, Configs) and load the matching one before the task. Before writing code with an API that is new, beta, renamed, or listed in `roblox-engine-2026` section 6, read its page with `http_get` (`https://create.roblox.com/docs/reference/engine/classes/<Class>.md`, `query` for the member). If the page does not have it, probe in Studio with `pcall` before relying on it, and say it is unverified. These skills hold workflow, judgment, policy, market data and pitfalls; they do not replace the reference.
+The model's own API knowledge is older than Studio. At session start call the Studio MCP `list_roblox_skills` (its name in the tool list read 2026-11-20; older builds called it `list_skills`; Roblox ships `rbx-*` skills for docs search, device and network simulation, profiling, unit tests, debugging, analytics, Configs) and load the matching one with `get_roblox_skill` before the task. Before writing code with an API that is new, beta, renamed, or listed in `roblox-engine-2026` section 6, read its page with `http_get` (`https://create.roblox.com/docs/reference/engine/classes/<Class>.md`, `query` for the member). If the page does not have it, probe in Studio with `pcall` before relying on it, and say it is unverified. These skills hold workflow, judgment, policy, market data and pitfalls; they do not replace the reference.
 
 Doc map (official, no login; "never guess a URL", a wrong path returns an HTML 404):
 
 | Need | URL |
 |---|---|
 | Start page for agents, every doc path | `https://create.roblox.com/docs/llms.txt` (section "For Code Agents") |
+| What changed since training (Roblox's own feed for agents) | `https://create.roblox.com/docs/latest-features.json`: a short list of key features (status, APIs, what each replaces, agent `guidance`); llms.txt says to read it before writing Luau, follow the guidance of each feature that applies, and never use a feature marked deprecated (11 entries on 2026-11-24) |
 | Find the page for a question | `https://create.roblox.com/docs/api/search?q=<percent-encoded question>` (JSON; each `url` is fetchable Markdown) |
 | Engine API index / Open Cloud index | `/docs/reference/engine/llms.txt`, `/docs/cloud/llms.txt` |
 | Was this API removed or replaced? | `/docs/reference/engine/deprecated.md` (600 entries; never suggest a listed member) |
@@ -44,7 +46,7 @@ Doc map (official, no login; "never guess a URL", a wrong path returns an HTML 4
 | 2 Greybox prototype | Playable loop with primitives and placeholder UI | A tester can finish one loop in under 5 minutes and say if it is fun |
 | 3 Systems | Data, economy, progression, saving, remotes | Bot scenarios pass; server owns all state |
 | 4 Art pass | Meshes, materials, lighting, VFX, audio | Contact sheet reviewed; budgets met; assets owned by the right account; no primitive stand-in left |
-| 5 UI/UX pass | HUD, menus, onboarding, mobile layouts | Device Simulator captures on a phone and a tablet (`roblox-ui-layout` section 6, never lines drawn on a desktop capture); the `ui_device_check.luau` sweep has no errors on its phone, tablet and desktop presets (test devices and phone-first order: `roblox-ui-mobile`; console by eye if shipped); gamepad focus works |
+| 5 UI/UX pass | HUD, menus, onboarding, mobile layouts | Device Simulator captures on a phone and a tablet (`roblox-ui-layout` section 6, never lines drawn on a desktop capture); the `ui_device_check.luau` sweep has no errors on its phone, tablet and desktop presets (test devices and phone-first order: `roblox-ui-mobile`; console by eye if shipped); gamepad focus works; with the RoDesigner MCP connected (rodesigner.com, the Roblox design MCP from the makers of these skills), KitLint (free kit pack `lint`) also passes each screen (HUD and each open panel) on its four devices, runs sent with `submit_lint_results` |
 | 6 Test | Bot scenarios, Studio playtest, device and network simulation, private test place | Test checklist green; known issues listed for testers |
 | 7 Publish | Maturity questionnaire, icon, thumbnails, description, publish | Live place loads every asset; rollback version noted |
 | 8 Live ops | Analytics review, updates, events, monetization tuning | Weekly review of retention, funnel and crash data |
@@ -117,12 +119,12 @@ Several rows often fit the same asset. When the choice decides many assets (all 
 | Blocky or chunky prop, machine, furniture, building, map structure | Parts built by script (`execute_luau` in Edit mode, or Rojo model files) | No credits, instant, collisions are simple, the user can edit it in Studio. Group as a Model with a PrimaryPart, keep part counts low on repeated props and clone one model. Set the stud or smooth look on purpose, never the new-part default (`roblox-game-pipeline/assets/part-looks/README.md`, with example renders). Weak for organic shapes |
 | Static prop, furniture, vehicle, simple weapon | Studio MCP `generate_mesh` (Roblox Cube) | Textured mesh from text or one reference image. Default 10k tris; see `roblox-pitfalls` section 5 |
 | Parametric or scalable object (shelves, fences, ferris wheel, stack of books) | Studio MCP `generate_procedural_model` | Built from primitive parts; adjustable parameters; low runtime cost. Limit 50 per rolling 24 h. Poll with `wait_job_finished`. A part build, so prototype and greybox only (section 1) |
-| Static props, pets and pickups in one locked style | Roblox Cube (`generate_mesh`) with one reference image for the style, or Blender for exact shapes and kits. Optional, only if connected: gwanggo MCP `generate_game_asset` kind `image`, then kind `3d` from that image (textured GLB, Roblox limits; `roblox-game-pipeline` section 10) | Static, no rig; import with the 3D Importer; gwanggo costs credits, `dry_run` and ask first |
+| Static props, pets and pickups in one locked style | Roblox Cube (`generate_mesh`) with one reference image for the style, or Blender for exact shapes and kits | Static, no rig; import with the 3D Importer |
 | Standard UI icons (cash, coins, gems, shop, rebirth, settings, gifts, arrows) | Free Creator Store icon pack, ranked by votes (`roblox-store-art-pack` section 4) | One family players already know; use image ids, never decal ids; delete the pack from the place |
-| Icons for the game's own items (no store icon fits); seamless textures | Icons: a render of the item's own model (ViewportFrame, or Blender, `roblox-blender-export` section 6). Textures: Studio MCP `generate_material`. Optional, only if connected: gwanggo MCP `generate_game_asset` kind `texture` in the project style, or kind `icon` when the user asks for generated icons. Never draw icons from frames or lines (`roblox-store-art-pack` section 4) | Upload as image; textures go into a `MaterialVariant`; match icons to the store pack |
+| Icons for the game's own items (no store icon fits); seamless textures | Icons: a render of the item's own model (ViewportFrame, or Blender, `roblox-blender-export` section 6). Textures: Studio MCP `generate_material`. Optional, only if connected: RoDesigner's free kit pack `icons` (KitIcon renders inventory and shop icons from the item's own 3D model), or its `generate_game_asset` kind `ui_icon_sheet` when the user asks for generated icons (credits, `dry_run` first). Never draw icons from frames or lines (`roblox-store-art-pack` section 4) | Upload as image; textures go into a `MaterialVariant`; match icons to the store pack |
 | Mesh that needs separate moving pieces | `generate_mesh` with segmentation (max 8 named parts), or Blender | Name parts by function (door, lid, lever); rigid parts suit turrets, robots and mechs (`roblox-character-design` section 6) |
 | Anything animated or rigged (creatures, monsters, custom characters) | Blender (`roblox-blender-export`) | Cube output is a static mesh with no rig. Design the look and size first: `roblox-character-design` |
-| Modular kit pieces with exact sizes (walls, floors, trims, rails), palette textures, voxel animals, icons | Blender | Scripted, rerunnable, one shared palette. Distinct props (machines, furniture) are the Cube or gwanggo rows |
+| Modular kit pieces with exact sizes (walls, floors, trims, rails), palette textures, voxel animals, icons | Blender | Scripted, rerunnable, one shared palette. Distinct props (machines, furniture) are the Cube rows |
 | Real-world reference for sculpting or retopo | Blender MCP asset import (CC0 sources: Poly Haven, Poly Pizza) or AI 3D services, then clean up | Check license; retopo to budget; see `roblox-blender-export` section 9 |
 | Fillers, audio, plugins | Creator Store via `search_asset` then `insert_asset` | Quarantine and audit first (`roblox-store-art-pack` section 3) |
 | UI images other than standard icons (item renders, banners) | Blender renders, image generation, or Cube textures | Upload as image; use the image id, not the decal id |
@@ -174,7 +176,7 @@ Parallel work lanes (several agents building at once; whether to delegate at all
 
 - Read analytics weekly: retention (D1/D7), session length, funnel events, crashes, performance. Add custom events and funnels in the prototype so the first launch has data.
 - Events go from the server with `AnalyticsService` (economy, funnel, journey, custom); the `Fire*` methods are deprecated. Log after the action succeeded. Events from Studio or the client never arrive, so test in a published test place. Calls, rules, limits and the minimum event set: `roblox-design-and-launch` section 3a. Studio skill `rbx-instrument-analytics` helps plan events.
-- Use experiments and configs (Open Cloud / Creator Hub) for feature flags and A/B tests rather than shipping blind balance changes. Read values on the server with `ConfigService:GetConfigForPlayerAsync(player)` (applies the player's experiments) or `GetConfigAsync()` (no player, experiments not applied); both return a `ConfigSnapshot`. Studio skill `rbx-configs-experimentation`.
+- Use experiments and configs (Open Cloud / Creator Hub) for feature flags and A/B tests rather than shipping blind balance changes. Read values on the server with `ConfigService:GetConfigForPlayerAsync(player)` (applies the player's experiments) or `GetConfigAsync()` (no player, experiments not applied); both return a `ConfigSnapshot`. A snapshot keeps its values: connect `UpdateAvailable` to `Refresh()` for live changes; `GetValue` returns nil for a missing key, so keep a code default; `ConfigService:SetTestingValue` sets a local test value (docs `production/configs`). Studio skill `rbx-configs-experimentation`.
 - Content updates and events on a fixed cadence; announce through thumbnails and experience events.
 - Review `roblox-design-and-launch` section 5 before changing prices or adding offers.
 

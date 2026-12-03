@@ -5,7 +5,7 @@
   "author": {
     "name": "JoCoding"
   },
-  "repository": "https://github.com/JoCoding-Inc/roblox-skills",
+  "repository": "https://github.com/RoDesignerAI/roblox-skills",
   "license": "MIT",
   "keywords": [
     "roblox",
@@ -16,6 +16,7 @@
     "studio-mcp",
     "workflow",
     "market-research",
-    "trends"
+    "trends",
+    "rodesigner"
   ]
 }

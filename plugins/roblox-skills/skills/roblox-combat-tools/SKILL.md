@@ -1,7 +1,7 @@
 ---
 name: roblox-combat-tools
 description: "Use when planning, writing or reviewing combat in a Roblox game: melee, guns, projectiles, abilities, Tools and combat input, hit detection, lag tolerance, damage and kill credit, knockback, anti-exploit checks, Server Authority and combat testing. Also when a design adds weapons, enemies that fight back, PvP or PvE damage; when hits feel laggy or miss on phones; when exploiters one-shot players or spam a fire remote; when choosing between Tools, custom input, the Weapons Kit and Server Authority. Pair with roblox-engine-2026, roblox-bots-npcs, roblox-feel-audio-vfx, roblox-match-flow."
-last_reviewed: 2026-11-03
+last_reviewed: 2026-11-25
 sources:
   - https://create.roblox.com/docs/projects/server-authority
   - https://devforum.roblox.com/t/4727993 (Server Authority full release, 2026-07-09, incl. known issues and FAQ)
@@ -21,6 +21,7 @@ Combat is where lag and exploiters show up first. One rule: the client shows, th
 | Question | Default (D) |
 |---|---|
 | Weapon type, per weapon: melee, hitscan, projectile, ability | Guns hitscan, rockets and arrows projectile, swords melee arc, spells ability. Two types in the prototype |
+| Weapon roster | One trait per weapon, with an upside and a downside (strong up close and weak far, fast but light); no single best weapon; a capped number of loadout slots (judgment, `roblox-design-and-launch` section 1b) |
 | PvE, PvP or both | PvE or co-op first. PvP needs all of section 8 and bot fill (`roblox-bots-npcs`). Rounds, teams, respawn: `roblox-match-flow` |
 | Casual or ranked | Casual: client claims + server checks (sections 2, 4). Ranked or physics-heavy: Server Authority (section 6) |
 | Team damage | Off. On only when the design wants friendly fire, and then only inside the damage module (section 7) |
@@ -72,6 +73,41 @@ Lag tolerance rules (numbers are judgment):
 3. Line of sight: the server casts shooter to target and rejects if a `CanQuery` part is in between.
 4. Fire rate: server clock, cooldown minus 15 percent slack.
 5. Rewind (ranked PvP only, otherwise skip): record each character's root CFrame every Heartbeat for 0.5 s. On a shot, test the target at `now - ping/2 - ~0.1 s` (measure the interpolation delay), cap the rewind at 0.25 s, accept within 3 to 4 studs. Rewind positions only, never health or cooldowns. Server Authority does this natively, so prefer it for ranked.
+   The same holds for a dodge against a server-timed attack (jumping a travelling ring wall): the server sees the jump late. In one Studio test, testing the wall half a ping back still hit jumps made 0.10-0.15 s early; rewinding it by half the ping plus 0.22 s (the character replication delay measured in Studio) cleared jumps 0.15-0.40 s early and still hit those 0.10 s and 0.50 s early. Recheck the 0.22 s on a live server (field note, 2026-11-14).
+
+### 4b. Telegraphs for server-timed hits
+
+A boss or area attack that the server times needs a warning on the ground that matches the server's test. Field notes from one boss fight, checked in Play (2026-11-14 and 2026-11-15):
+- Draw the exact shape the server tests (circle, cone, strip), 0.34 studs above the floor. A 0.12-stud disc sank under 0.25-stud ground steps and showed straight edges and a notch.
+- Lit `SmoothPlastic` in a saturated red at about 0.3 transparency over a soft texture; a `Neon` fill read pale pink in Play. A saturated red strip on grass can read as blood (judgment of that game's owner).
+- Grow an inner fill from the origin to the edge, so the hit lands when the fill reaches the edge, and finish with one thin hot rim (0.6 studs) with a soft glow, the same on every shape.
+- Thin the fill away over the last 0.14-0.26 s before the hit: a large transparent part is drawn over the `Beam`s above it and hid the strike's ribbons.
+- Keep telegraphs at 0.8 s or longer, also in a harder second phase.
+
+### 4c. Arrows for attackers off screen
+
+A telegraph the camera cannot see needs an arrow at the screen edge. `Camera:WorldToViewportPoint` mirrors a point behind the camera: measured in Studio (2026-11-18, camera looking along -Z, viewport 1309 x 707), a point behind and to the right came back at x 453, in the left half, and one behind and below came back in the upper half, so an arrow clamped from that result points the wrong way. Take the direction from camera space and push it to an inset edge:
+
+```lua
+-- Returns the arrow's viewport position and its angle in degrees (0 = pointing right), or nil when in view.
+local function edgeArrow(cam: Camera, worldPos: Vector3, inset: number): (Vector2?, number?)
+	local _, onScreen = cam:WorldToViewportPoint(worldPos)
+	local rel = cam.CFrame:PointToObjectSpace(worldPos) -- camera space: -Z is forward
+	if onScreen and rel.Z < 0 then
+		return nil -- in view: no arrow
+	end
+	local dx, dy = rel.X, -rel.Y -- screen y grows downward
+	if math.abs(dx) < 1e-3 and math.abs(dy) < 1e-3 then
+		dy = 1 -- dead behind: bottom edge
+	end
+	local vp = cam.ViewportSize
+	local hx, hy = vp.X / 2 - inset, vp.Y / 2 - inset
+	local k = math.min(hx / math.max(math.abs(dx), 1e-6), hy / math.max(math.abs(dy), 1e-6))
+	return Vector2.new(vp.X / 2 + dx * k, vp.Y / 2 + dy * k), math.deg(math.atan2(dy, dx))
+end
+```
+
+In the same test it put the arrow on the right edge for a point behind and to the right, on the left edge for behind and to the left, at the bottom for behind and below or dead behind, at the top for a point high above, and none for a point in view. Keep the arrows out of the touch-control zones on phones (`roblox-ui-layout` section 1) and show only the two or three attackers that are closest or about to hit (judgment).
 
 ### 4a. Server validation snippet (hitscan claim)
 
@@ -171,6 +207,7 @@ Caveats (each confirmed on the docs page or the release post):
 - Load once per equip with `Animator:LoadAnimation()` and keep the track; it creates a new track every call. Retrieve an existing one with `Animator:GetTrackByAnimationId()`. Loading from the owning client also loads it for the server (docs).
 - Set `AnimationTrack.Priority` to `Enum.AnimationPriority.Action` so a swing overrides idle and walk; use Action2 to Action4 only for layering.
 - Hit frame: add a marker in the animation and listen with `AnimationTrack:GetMarkerReachedSignal("Hit")` for VFX, sound and opening the client's hit window.
+- Start attack tracks with `fadeTime` 0 to 0.03 s (the default 0.1 s fade showed half the wind-up 50 ms after `Play`), and start the victim's reaction just before the hit stop: `roblox-character-motion` section 2c (measured).
 - The server never trusts the marker. It starts its own timer at the swing request: accept hits only after the windup and before windup + active time, once per swing.
   Under Server Authority drive combat animations inside bound functions and do not cache tracks across frames.
 
@@ -184,6 +221,7 @@ Use the kit for a prototype, a game jam or casual third-person shooter feel in a
 
 - Two clients: Studio Test, Server & Clients setting with 2 or more players. Shooter and target each see the hit, health, death and kill credit.
 - Latency: Test > Device Simulator, **Network** pill, **Apply** a preset. Presets (in/out): Home Wi-Fi 30/30 ms, Standard Mobile 45/55 ms, Bad Connection 150/180 ms; round trip is the sum plus real ping. Scriptable with `NetworkSettings.InboundNetworkMinDelayMs` and `OutboundNetworkMinDelayMs`. The docs page still labels it beta (enable New Device Simulator in Beta Features); `roblox-engine-2026` lists it as full release.
+- Read Studio's Network `IncomingReplicationLag` setting before any latency, fairness or dodge-window measurement and report its value with the number. One dev place ran with it at 0.2 s: casts reached the server about 0.23 s after the press and a boss wave's first hit came back 0.58 s after it. Run the timing test at 0, then again with the lag on (field note, 2026-11-14).
 - Bot scenarios (`roblox-bots-npcs`), one PASS/FAIL line each: standing target in range = hit with config damage; target at range + 50 studs, behind a wall, dead or respawning, or a teammate (friendly fire off) = no damage and no second kill credit; run-speed target at the 4G preset = 90 percent or better hits (judgment); fire at 3 x max rate for 2 s = accepted shots at or below max rate.
 - Exploit tests from a test LocalScript: spam the remote at 100 per second; send NaN, inf, huge vectors, wrong types, a destroyed Instance; claim a target 500 studs away; fire while dead; fire an unequipped weapon. Expected: no damage, no server errors, flags logged.
 - Hit feedback checks belong to `roblox-feel-audio-vfx`; hit stop, combo escalation and finisher effects to `roblox-fun-effects` section 8; save data for loadouts to `roblox-data-saves`; Studio MCP quirks to `roblox-pitfalls`.

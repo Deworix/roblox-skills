@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JoCoding-Inc/roblox-skills/design/schema/styles.schema.json",
+  "$id": "https://github.com/RoDesignerAI/roblox-skills/design/schema/styles.schema.json",
   "title": "UI style presets (keys of ui_style_mock.luau PRESETS) with their style card",
   "description": "Derived from the styles data by scripts/export_design_pack.py --write-schemas: every key present today is required and typed. Unknown keys are allowed everywhere (minor versions add keys); readers ignore them.",
   "type": "object",

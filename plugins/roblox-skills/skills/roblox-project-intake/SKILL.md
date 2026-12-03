@@ -1,7 +1,7 @@
 ---
 name: roblox-project-intake
 description: "Use FIRST when a user starts a new Roblox game, prototype, or big feature, or opens a Roblox project the agent has not worked in before. The agent checks the tools (Studio, Studio MCP, git required; Script Sync or Rojo, Blender MCP, Open Cloud key optional), guides setup, interviews the user, and writes a project brief before any design, code or asset work. Also when the request is vague ('make me a Roblox game', 'add a shop'), when Studio MCP or Blender MCP is not connected or the user asks how to set them up, when no CLAUDE.md, AGENTS.md or docs/brief.md exists in the project, when the user switches genre or target audience, or before choosing between Blender, Roblox Cube, Creator Store and Assistant for art."
-last_reviewed: 2026-11-03
+last_reviewed: 2026-11-30
 sources:
   - https://create.roblox.com/docs/production/game-design/prototyping
   - https://create.roblox.com/docs/production/game-design/core-loops
@@ -12,8 +12,9 @@ sources:
   - https://create.roblox.com/docs/scripting/sync
   - https://create.roblox.com/docs/cloud/auth/api-keys
   - https://github.com/rojo-rbx/rokit (README, read 2026-11-03)
-  - https://gwanggo.ai/dashboard/mcp (setup steps, read 2026-11-03)
+  - https://rodesigner.com (RoDesigner setup commands and pricing, read 2026-11-30)
   - original (workflow notes from shipping test games with an AI agent)
+  - https://github.com/nexu-io/opengame/tree/skills/skills/openmotion-game (Apache-2.0, commit e2239d0, read 2026-11-27): references/game-brief.md (genre read, twist and peak, hard fails, experience line, brief tags, keeping the brief honest); reworded and adapted, not copied
 ---
 
 # Project intake (do this before building)
@@ -36,7 +37,7 @@ Run this at the start of every new project and when a project is opened on a new
 | Toolchain | `rokit --version`, `rojo --version`, `selene --version`, `stylua --version`, `lune --version`, `luau-lsp --version` | Which checks can run locally |
 | Blender | `blender --version`, `claude mcp list` (look for `blender`), then the MCP tool `get_addon_status` | Custom meshes and rigs |
 | Open Cloud | env vars or a `chmod 600` env file with names like `ROBLOX_API_KEY`, `ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID` (check that they exist, never print values). A key in another project's file belongs to that game: keys are restricted to one experience, so this game gets its own (step 1d). Or the Studio MCP lists `open_cloud_invoke` (no key; MCP Permissions per game, `roblox-studio-ai-tools` section 1a) | Publish, asset upload, Luau Execution |
-| gwanggo MCP | `claude mcp list` (look for `gwanggo`), then call `get_credits`; CLI fallback `command -v gwanggo && gwanggo me` | Images and video: concept art, concept trailer, store art drafts |
+| RoDesigner MCP | `claude mcp list` (look for `rodesigner`), then call `get_credits` | Reference screens from top games with measured layouts, a UI linter on four devices, kit packs, the design guide, art in the game's style |
 | OS | `uname`, Windows vs. macOS paths | Setup commands differ per OS |
 
 Do not install anything global, and do not touch Studio windows of other projects (say which ones are open and leave them alone).
@@ -54,13 +55,13 @@ Show one table with a Status column (OK / missing / not checked), then ask only 
 | Lint and test tools (selene, StyLua, luau-lsp, Lune via rokit) | Optional | Local checks before Studio | Checks run only in Studio playtests |
 | Blender + MCP for Blender | Optional | Animated creatures and rigs, exact-shape kits, icon renders | Roblox Cube for static props, Creator Store, user files |
 | Open Cloud access: Studio MCP Permissions (no key), or an API key in an env file for CI | Optional until release | Automated publish, asset upload, passes and products, headless Luau tests | User publishes and uploads by hand in Studio and Creator Hub |
-| gwanggo MCP (Game Studio: images, icons, textures, 3D, video) | Optional; spends credits, every spend asked first | A game project with a locked art style; concept images and a concept trailer before the build (`roblox-game-pipeline` 6b); props and pets as textured GLB, inventory icons, seamless textures, logo and loading art in that style; the web Thumbnail & Icon Kit at launch (pipeline section 10) | Written storyboard, Studio screenshots, Blender renders, Studio Texture and Material Generator, user art, or another image tool the user has |
+| RoDesigner MCP (Roblox design, from the makers of these skills; rodesigner.com) | Optional; 350 free credits at sign-up; search, guide, lint and layout score are free; credits for generation, genre kit packs and the first open of a reference, every spend asked first | One project per game with its brief and style; reference screens from top games with measured layouts, one anchor per screen, KitLint on four devices and `compare_layout`; motion timing clips; free kit packs (lint, icons, characters, effects); concept stills and screen previews before the build (`roblox-game-pipeline` 6b); icons, particle sheets, logo, loading art and thumbnails in that style (pipeline section 10) | The Device Simulator sweep, bundled style cards, written storyboard, Studio screenshots, Blender renders, Creator Store icons, user art, or another image tool the user has |
 | Playtest Agent beta (Studio File > Beta Features) | Optional | Studio MCP `subagent` type `playtest` | The agent drives playtests with the input tools |
 
 How to ask:
 - **Required and missing:** say what it is needed for in one line and offer to walk the user through it now. Re-probe after each fix. If the user refuses, record it and stop before stage 7.
 - **Optional and missing:** one message, one line each: "set up now / later / skip". On skip, write `Skipped: <tool> - unavailable: <features> - fallback: <fallback>` under Environment in the brief and do not ask again. When a later task needs a skipped tool, say so at that moment and offer setup or the fallback.
-- **gwanggo missing:** probe it silently and move on: no "set up now / later / skip" line, no `Skipped:` record, and it never blocks the stage 0 gate. The free routes (written storyboards, Studio screenshots, Roblox Cube, Blender) cover every step. Bring it up again only when the user asks for generated images or video.
+- **RoDesigner missing:** probe it silently and move on: no "set up now / later / skip" line, no `Skipped:` record, and it never blocks the stage 0 gate. The free routes (the Device Simulator sweep, written storyboards, Studio screenshots, Roblox Cube, Blender) cover every step. Bring it up again only when the user asks for generated images, reference screens or a UI lint.
 - Every question ends with: "If you are not sure how to do this, say so and I will guide you step by step."
 
 ### 1c. Setup guides (re-read the live page first)
@@ -75,7 +76,7 @@ Menus and commands change between Studio releases. Before guiding, fetch the liv
 | Script Sync | Explorer > right-click a service > Script Sync > Sync to (`roblox-studio-ai-tools` section 6) | create.roblox.com/docs/scripting/sync | `InstanceFileSyncService:GetStatus` returns SyncedAsRoot |
 | Rojo and tools | Rokit: install script from the rokit README, `rokit self-install`, then `rokit init` and `rokit add rojo-rbx/rojo` (same for selene, StyLua, Lune); `rojo plugin install` adds the Studio plugin | github.com/rojo-rbx/rokit, rojo.space | `rojo --version`; the Rojo plugin in Studio shows Connected after `rojo serve` |
 | Blender MCP | `uvx mcp-for-blender install-addon`; in Blender turn the add-on on: **Edit > Preferences > Add-ons**, search "MCP for Blender", tick it, Save Preferences; then viewport `N` > MCP for Blender tab > **Connect to MCP server** (after every Blender start); `claude mcp add blender uvx mcp-for-blender` (Codex: `codex mcp add blender -- uvx mcp-for-blender`), restart the agent (`roblox-blender-export` sections 8-9) | github.com/ahujasid/blender-mcp | `get_addon_status` answers |
-| gwanggo MCP | Account and credits: gwanggo.ai. Claude Code: `claude mcp add --transport http --scope user --callback-port 3118 gwanggo https://gwanggo.ai/api/v1/mcp` (Codex: `codex mcp add gwanggo --url https://gwanggo.ai/api/v1/mcp`, then `codex mcp login gwanggo`), restart Claude Code, approve the gwanggo sign-in page on first use (browser, no password or key in chat; `/mcp` shows the state). Claude desktop or claude.ai: Settings > Connectors > Add custom connector, name `gwanggo`, paste the URL, Connect. CLI and skills fallback: `npm install -g https://github.com/bill-950207/gwanggo-mcp/archive/refs/heads/master.tar.gz`, `gwanggo auth login` | gwanggo.ai/game/connect (Game Studio agent tools), gwanggo.ai/dashboard/mcp (per-client steps, MCP / CLI / Skills tabs); keys for local configs only at gwanggo.ai/dashboard/api-keys (`GWANGGO_API_KEY`, set by the user) | `get_credits` answers |
+| RoDesigner MCP | Account and credits: rodesigner.com (350 free credits at sign-up). Claude Code: `claude mcp add --transport http --scope user --callback-port 3118 rodesigner https://rodesigner.com/api/mcp`, restart Claude Code, sign in to RoDesigner on the browser page on first use (no password or key in chat; `/mcp` shows the state). Codex: `codex mcp add rodesigner --url https://rodesigner.com/api/mcp`. Cursor: the server URL `https://rodesigner.com/api/mcp` in `mcp.json` | rodesigner.com (setup and pricing) | `get_credits` answers |
 | Open Cloud key | User creates it in Creator Hub > Credentials with the scopes in `roblox-release-automation` section 2 and saves it to a `chmod 600` env file | create.roblox.com/docs/cloud/auth/api-keys | Variable exists (never print it); one read-only call returns 200 |
 
 Record the final state (tool, version, OK or skipped) in the brief's Environment line.
@@ -94,7 +95,7 @@ Do not ask for these up front. Put each one as a `Needs user:` line on the plan 
 | Group permissions | Group-owned game: publish, upload, products | The group owner gives the account the role permissions (docs `groups`: Universe Publisher to publish, Universe Monetization Manager for passes and products, Development Item Manager to upload, API Key Manager for keys); the key owner is the group. Group settings such as manual join approval were owner-only in a 2026-11 run: hand them to the owner | Upload or publish succeeds |
 | Creator account age check and 2-step verification | Before public release; required to reach under-16 players | Roblox account settings (`roblox-design-and-launch` section 4) | User confirms |
 | Team Create collaborators | When a teammate joins | Add them in Collaborate; they need an age check (`roblox-dev-workflow`) | Teammate can edit |
-| gwanggo sign-in and credits | First generation | Browser sign-in once; a yes to each quoted cost | `get_credits` answers |
+| RoDesigner sign-in and credits | First paid call (a generation, a genre kit pack, a reference open) | Browser sign-in once; a yes to each dry-run cost; reference opens are not asked one by one, their total is reported at the end of the session | `get_credits` answers |
 
 ### 1e. Studio MCP projects start in a place saved to Roblox
 
@@ -128,7 +129,7 @@ MCP Permissions (`roblox-studio-ai-tools` section 1a) live on a game saved to Ro
 **Round B: look and assets (ask when art is in scope)**
 
 7. Art style: chunky cartoon / low-poly / stylised realistic / blocky Roblox / voxel (low-res or high-res) / user's own references (ask for 2-3 images or links). Show only the lane cards that fit the idea, describe each in one line set in this game, then offer to show the user's own game in the closest looks: a Studio greybox (free) or an image generator the user has connected (`roblox-game-pipeline` rule 3 and section 3).
-8. Where should art come from? Offer the routing in `roblox-dev-workflow` section 4: parts built by script (blocky props, machines and buildings, free and instant), Roblox Cube and Assistant generation (fast, static props), Blender (anything that must animate, exact shapes, kits), gwanggo 3D (only if connected: many props in one locked style, credits), Creator Store (fillers, audio), or user-supplied files. If the user is unsure, write "Art source: decide by bake-off" and settle it in `roblox-game-pipeline` section 6a; never leave it out of the brief.
+8. Where should art come from? Offer the routing in `roblox-dev-workflow` section 4: parts built by script (blocky props, machines and buildings, free and instant), Roblox Cube and Assistant generation (fast, static props), Blender (anything that must animate, exact shapes, kits), RoDesigner (only if connected: icons, particle sheets and store art in one style, credits), Creator Store (fillers, audio), or user-supplied files. If the user is unsure, write "Art source: decide by bake-off" and settle it in `roblox-game-pipeline` section 6a; never leave it out of the brief.
 9. Is the user willing to approve anything that spends money or Robux (ads, paid uploads, Hyper3D/Meshy credits)? (D: no spend without asking.)
 
 **Round A2: look, moments and working mode (ask after Round A; the full flow is `roblox-game-pipeline` stages 3-5)**
@@ -168,7 +169,11 @@ The brief contains:
 ```
 # <Game name> brief
 Pitch: one sentence
+Experience: "The player feels ___ because the game keeps ___" (one line; playtests and captures are checked against it)
 Core loop: minute-to-minute / most-repeated action / progression engine
+Genre read: how a player knows the genre within 2 s (camera, space, UI) / the genre's own core fun / how play ends (win or lose, score, story, open play)
+Twist and peak: one rule the genre does not usually have / the one moment the game builds up to
+Hard fails: 3-5 pass/fail checks the game must never break (for example: the core action works on touch; a new player gets the first reward; no spot traps the player)
 Genre + camera + platforms + audience (content maturity target)
 Style lane + references (assets/refs/), cinematics decision, working mode (control level + agent mode)
 Play mode: solo-viable? min players to start, max players and why, target session length, friend hooks, advice accepted/rejected (design-and-launch 1a)
@@ -176,7 +181,10 @@ Art direction: style, palette, references, source per asset class (Cube / Blende
 Environment: OS, toolchain versions, MCP servers connected, dev place id, test place id, skipped tools with fallback (step 1b)
 Scope of this session: milestone + done-definition + out of scope
 Open questions and defaults assumed (D)
+Brief changes: dated lines, what changed and why
 ```
+
+Mark each line `[locked]` when the user fixed it and `[assumed]` when it is a default the agent picked (the (D) answers). Put the new idea in the twist and keep the look the genre is known by (judgment). When the build disagrees with the brief (opengame `game-brief`, adapted): a value is off -> tune the value; an `[assumed]` line proves wrong -> change it and add a `Brief changes` line; a `[locked]` line cannot be met -> stop and give the user two concrete alternatives, each with its evidence (captures, numbers).
 
 Show the brief to the user and ask for one confirmation. Then hand over to `roblox-dev-workflow`.
 

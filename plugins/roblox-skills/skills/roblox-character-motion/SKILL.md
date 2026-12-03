@@ -1,7 +1,7 @@
 ---
 name: roblox-character-motion
-description: "Use when a Roblox character must perform a custom motion: exercise loops (push-ups, squats, lifting), sitting, climbing, carrying, interacting with a machine or prop, emotes, attack and skill motions for characters and creatures, or any animation the agent would build by script. Covers which authoring path to use, the motion sheet to make first (a row of key poses plus a beat table), keeping hands and feet on their contact points, baking, uploading so it works in live servers, and how to verify it. Also when a motion looks wrong (body floats, sinks into the floor, hands miss the bar, arms flail, feet slide), when code uses KeyframeSequenceProvider or builds Keyframes and Poses by script, when an animation plays in Studio but not in the published game, when choosing between Animation Editor, Blender, Animation Capture, IKControl and procedural joints, when a script errors with 'Unable to assign property C0', when a display rig's limbs fall off an anchored root, when a carried item is held only some of the time, when an attack or skill animation looks stiff or its hit lands on the wrong frame, or before a feel checkpoint for character motion (roblox-game-pipeline section 7a)."
-last_reviewed: 2026-11-15
+description: "Use when a Roblox character must perform a custom motion: exercise loops (push-ups, squats, lifting), sitting, climbing, carrying, interacting with a machine or prop, emotes, attack and skill motions for characters and creatures, or any animation the agent would build by script. Covers which authoring path to use, the motion sheet to make first (a row of key poses plus a beat table), keeping hands and feet on their contact points, baking, uploading so it works in live servers, and how to verify it. Also when a motion looks wrong (body floats, sinks into the floor, hands miss the bar, arms flail, feet slide), when code uses KeyframeSequenceProvider or builds Keyframes and Poses by script, when an animation plays in Studio but not in the published game, when choosing between Animation Editor, Blender, Animation Capture, IKControl and procedural joints, when a script errors with 'Unable to assign property C0', when a display rig's limbs fall off an anchored root, when a carried item is held only some of the time, when an attack or skill animation looks stiff, starts late after the press or its hit lands on the wrong frame, when a hit reaction does not read during hit stop, or before a feel checkpoint for character motion (roblox-game-pipeline section 7a)."
+last_reviewed: 2026-11-25
 sources:
   - https://create.roblox.com/docs/reference/engine/classes/KeyframeSequenceProvider.md (temporary ids are Studio only)
   - https://create.roblox.com/docs/reference/engine/classes/AnimationClipProvider.md
@@ -16,8 +16,11 @@ sources:
   - https://devforum.roblox.com/t/creator-roadmap-2026-fall-update/4880208
   - original Studio tests 2026-11-03 (push-up loop, default R15 rig, scaled rigs)
   - original field notes (2026-10 to 2026-11)
-  - RoDesigner motion sheet format experiment 2026-11-11 (2 motions, 7 reference formats, one builder per format, blind owner pick plus an Opus judge score)
+  - RoDesigner motion sheet format experiment 2026-11-11 (2 motions, 7 reference formats, one builder per format, blind owner pick plus a judge model's score)
   - RoDesigner skill effect demo, 2026-11-15 (a sword flurry on a code-posed block dummy, judged by the owner on video; relayed by RoDesigner)
+  - https://github.com/kociden/sakurai-skill (unofficial AI summary of the Japanese captions of Masahiro Sakurai's YouTube series Masahiro Sakurai on Creating Games, 2022-2025; no licence, rules re-authored, not checked against the videos; read 2026-11-25)
+  - original Studio tests 2026-11-25 (AnimationTrack fades, a hit reaction under hit stop; R15 with AnimationConstraint joints)
+  - RoDesigner tool guide (`design_guide` topic `tools`), kit pack list and rodesigner.com (read 2026-11-30)
 ---
 
 # Character motion
@@ -36,11 +39,13 @@ Pair with `roblox-feel-audio-vfx` section 3a (loading, priorities, replication),
 | Expressive or stylized clip (emote, celebration, finisher, idle with personality) | Human in the Animation Editor (IK posing built in) or Blender with the rig exported from Studio, imported through the Animation Clip Editor (FBX or glTF, several clips per file) | Best timing and arcs; a human publishes it |
 | Motion from real footage | Animation Capture (Animation Editor, R15, one person, clip under 15 s) | Still beta; human operated; clean up after |
 | Contact that must adapt (uneven ground, any avatar size, reaching a moving handle) | `IKControl` at runtime on top of a clip | Corrects contacts per body; see section 4 for measured accuracy |
-| Small layered motion (breathing, bob, aim, lean) | Write `AnimationConstraint.Transform` (or `Motor6D.Transform` on old rigs) each frame in `RunService.PreSimulation` on the client | Cheap; skip when `Animator.EvaluationThrottled`. Joint rules on `AnimationConstraint` rigs: section 5 |
+| Small layered motion (breathing, bob, aim, lean) | Write `AnimationConstraint.Transform` (or `Motor6D.Transform` on old rigs) each frame in `RunService.PreSimulation` on the client | Cheap: a script-posed four-swing chain on one actor cost a mean of 89-92 us a frame from key poses and 92-103 us with clips, over about 110 frames (field note, 2026-11-15; Studio background window, 12 actors not measured). Skip when `Animator.EvaluationThrottled`. Joint rules on `AnimationConstraint` rigs: section 5 |
 | Blending many clips by state | Animation Graph (full release 2026-07-15) | Visual graph with parameters; clips still need uploaded ids |
 | Everyday humanoid motion described in words (limp, wave, sit down), or an R6 clip to move to R15 | Prompt to Animation or Motion Rebuilder (Studio Beta 2026-11-05: File > Beta Features > Animation Generation in Assistant; `/generate_animation` or Studio MCP `generate_animation`) | R15 only; about 20-30 s per action; complex sport and swimming moves are weak (DevForum). Prompt tips from the post: name who moves and how they feel, "then" for a sequence, "while" for two at once, put a stop in the same sentence, name the end pose, add "in place" or "loop". Untested by us; contacts still need section 3 and the clip still needs an upload with the user's yes |
 | Attack, skill, death or creature motion judged by its look | Motion sheet first (section 2a: a row of key poses plus a beat table; attack rules in section 2b), then whichever path above fits the body | The sheet is the target and the check; it does not replace the upload or the contact rules |
 | Not this | Joint angles typed by guess, root anchored in the air | Measured in section 4: body sinks 1.43 studs into the floor |
+
+Layered writes, measured (Studio, 2026-11-19, R15 rig with `AnimationConstraint` joints, client, a looping track playing): an offset written to the root joint's `Transform` showed only when written in `RunService.PreSimulation`; written in `PreAnimation`, `PostSimulation` or `PreRender` it was overwritten by the Animator or never drawn. With no track playing nothing resets `Transform`, so `offset * joint.Transform` adds up frame after frame: save a base once and write `offset * base`, then put the base back. `PreSimulation` fires once per physics step, four times per drawn frame on a 15 fps client, so per-frame counters belong in `PreRender`. `roblox-feel-audio-vfx` `scripts/hit_stop.luau` does all three.
 
 Not available yet (2026-11): shared animations across creators (early 2027), root motion (mid 2027). Animation ids follow new uploads only until 2027-03-31: after that an id without `&version=<n>` keeps the version current on that date (asset versioning, `roblox-engine-2026` section 6), so pin versions or use `AssetService:GetLatestVersionUriAsync`.
 
@@ -83,9 +88,9 @@ beat  t(s)   name            pose
 10    1.80   recover         back to guard
 ```
 
-Under the table, say how the beats move: which ones ease, which land fast and hold (the test held each hit 2-3 frames), which hit is the heavy one.
+Under the table, say how the beats move: which ones ease, which land fast and hold (the test held each hit 2-3 frames), which hit is the heavy one. With the RoDesigner MCP connected (rodesigner.com, the Roblox design MCP from the makers of these skills), `find_motion_references` (kind `hit_combat`, `ability_vfx` or `character_locomotion`) and `get_motion_reference` give one clip's beats and timing to start the table from (free); copy the timing only, with your own character.
 
-**What the test showed** (RoDesigner motion-sheet experiment, 2026-11-11). Two motions: a blob creature's jump slam (1.6 s) and the sword combo above on an R15 avatar. Seven kinds of reference, one Sonnet builder per kind (14 builds), each scored blind by one Opus judge; the owner also picked best and worst blind. One screening round with one builder per cell: read every ranking as a lead, not a law. Two blob builds did not finish a clean run (the arcs build was stopped at its time cap, the 16-frame grid build died after its first check), so their blob scores (21 and 29) are the weakest evidence in the table.
+**What the test showed** (RoDesigner motion-sheet experiment, 2026-11-11). Two motions: a blob creature's jump slam (1.6 s) and the sword combo above on an R15 avatar. Seven kinds of reference, one smaller-model builder per kind (14 builds), each scored blind by one judge model; the owner also picked best and worst blind. One screening round with one builder per cell: read every ranking as a lead, not a law. Two blob builds did not finish a clean run (the arcs build was stopped at its time cap, the 16-frame grid build died after its first check), so their blob scores (21 and 29) are the weakest evidence in the table.
 
 | Reference the builder got | Sword combo (max 36) | Blob slam (max 34) |
 |---|---|---|
@@ -103,7 +108,7 @@ Read it as:
 - **A blob moved by scale does not need the image.** Text alone scored highest and the owner saw no difference between the seven.
 - **Keep the strip plain.** Labels, a second view and arcs did not beat it. The 16-frame grid was worse on the sword combo: loose frame order, a wrong start pose, and every cell stands on its own ground line, so jump height is lost. In-between frames are the engine's job.
 
-**Make the strip.** Render the character itself in a neutral pose and give that render to the image tool as the reference, with the move's name and the key poses listed in order: "same character in every pose, one row, side view, plain background" (16:9 in the test, about 1 credit a sheet; quote the cost and get the user's yes first). Without the character render the sheet drew a different character. Add time labels afterwards by compositing; the image model drew poses only. No dedicated motion-sheet tool existed on 2026-11-12: an agent can use the RoDesigner MCP's image generation with its own character render today, a dedicated tool when the MCP lists one, another image tool the user has connected, or stills of the user's own reference. Never feed a frame of someone else's game to a generator.
+**Make the strip.** Render the character itself in a neutral pose and give that render to the image tool as the reference, with the move's name and the key poses listed in order: "same character in every pose, one row, side view, plain background" (16:9 in the test; quote the cost and get the user's yes first). Without the character render the sheet drew a different character. Add time labels afterwards by compositing; the image model drew poses only. No dedicated motion-sheet tool exists (RoDesigner tool list, 2026-11-30). With the RoDesigner MCP connected, upload the render with `prepare_image_upload` and pass its `public_url` as `image_url` to `generate_game_asset` kind `image` (`aspect_ratio` 16:9) with the poses listed in order in the description (credits, `dry_run` first); otherwise another image tool the user has connected, or stills of the user's own reference. A frame of a clip or image used as a reference (the user's, another game's, or a clip from the RoDesigner library) may go to a generator (owner's decision, 2026-11-30), but the result must not reproduce its characters, names, logos or text.
 
 **Check the strip before building from it.** Seen in the test: "side view" came back three-quarter, a "front row" was not a true front view, proportions drifted between poses. Check the pose count and order against the beat list, the same character and the same hand on the weapon in every pose, first and last pose equal for a loop, one ground line across the row when height matters. Tell the builder to match the poses, not the drawing's proportions or camera.
 
@@ -133,6 +138,25 @@ One demo (2026-11-15, relayed by RoDesigner): a sword flurry on a jointed block 
 - A code-posed rig is a workable way to author and check such a motion before baking: arms and legs solved by two-bone IK to hand and foot targets, so elbows and knees bend by themselves and the feet stay planted. The motion is `pose(rig, t)` on the beat table (section 2a), stepped in slow motion from a fixed front camera and a pure side camera.
 - On a real avatar with baked clips, write each clip from the same beat table and take the effect times from the table, not from the clip length. A second demo time-warped baked clips so that their contact frames landed on the beats.
 - The effects on those beats: `roblox-feel-audio-vfx` section 3c.
+
+## 2c. Attack timing and hit reactions
+
+Measured in Studio Play (2026-11-25; R15 with `AnimationConstraint` joints; client at about 15 fps; test clips registered with `KeyframeSequenceProvider`, so Studio only):
+
+- **`Play()` fades in.** `AnimationTrack:Play(fadeTime, weight, speed)` fades over 0.1 s by default (docs), and `WeightCurrent` rises in a straight line: a wind-up started with the default showed half of its pose 50 ms after `Play` and all of it by about 0.12 s. With `fadeTime` 0 the full pose showed on the first animated frame. Start attacks and skills with `fadeTime` 0 to 0.03 s so the press shows at once; keep the default for idle, walk and other blends.
+- **A hit reaction starts just before the hit stop.** Its first key is an extreme pain pose, far from idle, readable from far away (relayed). `Play` it with a fade of about 0.05-0.07 s, then call `HitStop.play` (`roblox-feel-audio-vfx` section 3b). A track is in `Animator:GetPlayingAnimationTracks()` right after `Play`, so the stop holds it at `TimePosition` 0, and the fade keeps running while `AdjustSpeed(0)` holds the track (fade 0.067 s: weight 0.25 after 17 ms, 1 by about 0.08 s). In a 0.15 s stop the victim blended into the extreme pose, then the clip played on after the release. Sakurai's series blends into the damage pose over about 4 frames (relayed), 0.067 s at 60 fps.
+- Give reactions variants by where the hit lands (high, middle, low) and how hard (light, medium, heavy), twisted rather than symmetric so arms and legs read (relayed).
+
+Timing of an attack (relayed from Sakurai's series; his values, not measured here):
+
+| Part | Rule |
+|---|---|
+| Wind-up | jumps to a big pose on the first frame, so the player sees the press was taken; it may then hold (a charge). The strike itself takes a frame or two with few in-betweens, or the move reads mushy |
+| Hit | lands in the first quarter to third of the move (a fifth for a fast jab); the rest is recovery, and most moves last under 1 s |
+| Hit pose | the most-seen frame, held through the hit stop: across the body's middle line, not symmetric, chest a little twisted, a clean silhouette from the game's camera, stopped a little past the contact |
+| Follow-through | the longest part on screen: keep the echo of the move to the end of its time and do not return along the outgoing path |
+| Cancel window | a frame in the return where control comes back, in a pose that looks ready; without one the controls feel heavy. Mark it with an animation event (`GetMarkerReachedSignal`, `roblox-feel-audio-vfx` section 3a); the server keeps its own timing (`roblox-combat-tools` section 9) |
+| Size | push the motion past what looks right in the editor: small and distant characters need bigger moves |
 
 ## 3. Contact-first method (tested)
 
@@ -169,6 +193,7 @@ What follows:
 - **Rigs from the `CreateHumanoidModelFrom...` builders:** do not assume `Motor6D`s. Find joints with `FindFirstChildWhichIsA("AnimationConstraint")` first, then `Motor6D` (docs). Field observation (the docs do not say which joint class the builders return): an Edit-mode rig with catalog bundle body parts had no `Motor6D`s and its parts sat scattered; place each part from its `*RigAttachment` pair, walking out from the root (`child.CFrame = parentAttachment.WorldCFrame * childAttachment.CFrame:Inverse()`).
 - **Display rig with an anchored root** (statue, podium; never a player character; field observation, the docs do not describe it): `Players:CreateHumanoidModelFromUserIdAsync` can return an R15 rig with `AnimationConstraint`s. With only the root anchored its limbs fell on the client even with `IsKinematic = true` (docs: equivalent to `Motor6D`). Replacing each `AnimationConstraint` with a `Motor6D` (`Part0`/`Part1` = the attachment parents, `C0`/`C1` = the attachment CFrames) held the rig together. Check any anchored-root rig in Play on a client, not only on the server.
 - **Held items:** one source of truth per grip. A second pose that drives the same arm joints (a stance over a carry) replaces the carry pose, so the item is held only some of the time (field observation). Give each grip one owner, re-assert it every frame, and place the item from the real hand positions.
+- **Slung items:** place an item worn on the back from the measured body, not a typed offset. On one standing R15 rig the arm blocks reached 1.0-1.1 studs behind the torso's middle, shoulder pads 1.24 and bracers 1.16, so a blade slung at a fixed 0.95 ran through the upper arm and the other hand, deeper in armour. Measure the parts the item crosses when the character stands and again when the armour or the item changes, and box-test every item against every body and armour part (field note, 2026-11-18).
 
 ## 6. Ship it (upload)
 
@@ -190,3 +215,5 @@ An animation owned by another account usually fails to load. After upload, repla
 6. Then let the user watch it in Play (`roblox-game-pipeline` section 7a): numbers prove contact, only a person judges weight and timing.
 
 Defects to look for: body sliding along the floor, feet or hands inside surfaces, elbows or knees bending the wrong way, a pop at the loop seam (first key differs from the last), arms or head overridden by idle or fall, motion faster than the rep reward.
+
+A code-driven pose sampler must return a fresh table. One sampler returned the last key's own table past a track's end; a per-frame layer (an idle sway) wrote onto the returned pose, so the stored key changed and from the second play a kneeling rig blended toward garbage and rolled over (field note, 2026-11-17). Treat stored keys as read-only, and play the motion twice in one session and compare the poses at the same time (judgment).
